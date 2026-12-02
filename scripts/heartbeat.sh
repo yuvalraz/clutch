@@ -56,9 +56,10 @@ JSONTOP='
     }'
 
 # Fan-out (ENG-2443): a session a coordinator started opens its prompt with
-# a dispatch marker. Orca: past blank lines, at most one lead-in line naming
-# Orca and a <pasted_content> opener, the next line starts "You are working
-# inside Orca" and "Your task ID is" is in the first 12 lines; a clutch-focus
+# a dispatch marker. Orca: past blank lines, at most Orca's own lead-in line
+# ("Please carry out this task from my Orca coordinator ...") and a
+# <pasted_content> opener, the next line starts "You are working inside
+# Orca" and "Your task ID is" is in its first 12 lines; a clutch-focus
 # line anywhere in it names the focus, else build. Otherwise the first line
 # (past blanks and an opener) is "clutch-focus: <focus>". A marker anywhere
 # else is no dispatch. The prompt is untrusted: the closed focus vocabulary
@@ -75,13 +76,14 @@ if [ "${CLUTCH_FANOUT:-}" != off ]; then
       m = split(dec(v["prompt"]), ln, "\n")
       FC = "^[ \t]*clutch-focus:"; OP = "^[ \t]*<pasted_content([ \t>]|$)"
       OR = "^[ \t]*You are working inside Orca"
+      LI = "^[ \t]*Please carry out this task from my Orca coordinator"
       for (j = 1; j <= m && ln[j] ~ /^[ \t]*$/; j++) ;
       k = j
-      if (k <= m && ln[k] !~ OR && ln[k] !~ OP && index(ln[k], "Orca"))
+      if (k <= m && ln[k] ~ LI)
         for (k++; k <= m && ln[k] ~ /^[ \t]*$/; k++) ;
       if (k <= m && ln[k] ~ OP) for (k++; k <= m && ln[k] ~ /^[ \t]*$/; k++) ;
       orca = 0
-      if (k <= m && ln[k] ~ OR) for (i = 1; i <= 12 && i <= m; i++) if (index(ln[i], "Your task ID is")) orca = 1
+      if (k <= m && ln[k] ~ OR) for (i = k; i <= k + 11 && i <= m; i++) if (index(ln[i], "Your task ID is")) orca = 1
       if (!orca) {
         if (j <= m && ln[j] ~ OP) for (j++; j <= m && ln[j] ~ /^[ \t]*$/; j++) ;
         if (j > m || ln[j] !~ FC) exit

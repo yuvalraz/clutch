@@ -201,8 +201,9 @@ The declared focus of a session, build, ideate, ops, review, or investigate, set
 Declaring it externalizes the intention the transmission couples, at the
 moment it matters (see "Point of performance" above), which is why the
 session-start anchor asks when no gear is declared (a dispatched, fan-out
-session takes its focus from the dispatch instead). Build engages craft and
-speaks the maker posture; ideate hands the session to the divergent mode.
+session takes its focus from the dispatch instead, unless `CLUTCH_FANOUT=off`).
+Build engages craft and speaks the maker posture; ideate hands the session to
+the divergent mode.
 Ops engages espresso and hands the session to the operations mode, where
 the day is many short loops closed one at a time.
 Review engages espresso and hands the session to the review mode, where

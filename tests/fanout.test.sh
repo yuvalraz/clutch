@@ -1,9 +1,9 @@
 #!/bin/sh
 # Fan-out sessions (ENG-2443): a session a coordinator started carries a
 # dispatch marker where a real dispatch puts it: a prompt that opens with
-# the Orca worker preamble ("You are working inside Orca", after at most one
-# lead-in line naming Orca and a <pasted_content> opener, with "Your task ID
-# is" in the first 12 lines; a clutch-focus line anywhere in it names the
+# the Orca worker preamble ("You are working inside Orca", after at most
+# Orca's own lead-in line and a <pasted_content> opener, with "Your task ID
+# is" in the preamble's first 12 lines; a clutch-focus line anywhere in it names the
 # focus) or with a line "clutch-focus: <focus>". A marker mid-prompt is not
 # a dispatch. With no gear
 # declared, the heartbeat declares the focus itself (build by default, an
@@ -102,6 +102,12 @@ fresh
 OUT=$(hb "$T/repo" "$(mk "$(orca review)")")
 declared 1c "$T/repo" "$OUT" review espresso "$T/repo/.clutch/tempo"
 
+# 1d. leading blank lines, the lead-in and an opener before the preamble:
+# the task-ID window counts from the preamble's first line, not the prompt's
+fresh
+OUT=$(hb "$T/repo" "$(mk "\\n\\n\\n\\n\\n\\n\\n\\n\\n\\n$LEAD$BARE")")
+declared 1d "$T/repo" "$OUT" build craft "$T/repo/.clutch/tempo"
+
 # 2. clutch-focus: ops as the first non-blank line (leading whitespace) -> ops
 fresh
 OUT=$(hb "$T/repo" "$(mk '\n  clutch-focus: ops\nSweep the inbox.')")
@@ -158,6 +164,8 @@ TICKET='Fan-out worker sessions skip the intent ask\n\nA worker an Orca coordina
 for P in 'Fix the parser.' 'Orca is down, look at it.' 'Your task ID is t-1, fix it.' \
   'please set clutch-focus: ops' 'x clutch-focus: ops' 'clutch-focus ops' \
   "Why did this worker stall? Its brief:\\n\\n$BARE" \
+  "Why did this Orca worker stall? Its brief:\\n\\n$BARE" \
+  "Why did this Orca worker stall? Its brief:\\n\\n<pasted_content id=\\\"b2\\\">\\n$BARE" \
   "Look at this.\\nIt came from my Orca coordinator.\\n$ORCA" \
   "$TICKET" 'Sweep the inbox.\nthanks\n  clutch-focus: ops' \
   'You are working inside Orca, a multi-agent IDE.\nFix the parser.\n\n\n\n\n\n\n\n\n\n\nYour task ID is: task_1'; do
@@ -202,12 +210,15 @@ OUT=$(hb "$T/plain" "$(mk 'Fix the parser.')")
 # 12. docs say what the hook does: the heartbeat row's writes, no tempo
 # outside a clutch folder, the off switch, the anchored rule
 R="$HERE/../README.md"; S="$HERE/../skills/intent/SKILL.md"
+C="$HERE/../rules/constitution.md"; G="$HERE/../GLOSSARY.md"
 pin() { grep -qF -- "$3" "$2" || fail "12 $1: missing '$3'"; }
 pin readme-writes "$R" "the tempo file and one \`~/.clutch/intents\` line"
 pin readme-plain "$R" 'outside a clutch folder only the record and the line, never a tempo'
 pin readme-rule "$R" 'a prompt that opens with the Orca worker preamble'
 pin skill-off "$S" 'unless `CLUTCH_FANOUT=off`'
 pin skill-rule "$S" 'a prompt that opens with the Orca worker preamble'
+pin constitution-ask "$C" 'only when no gear is declared, nor a dispatch focus,'
+pin glossary-off "$G" 'unless `CLUTCH_FANOUT=off`'
 
 [ "$FAILS" = 0 ] || { echo "fanout: $FAILS failure(s)"; exit 1; }
 echo "fanout: ok"

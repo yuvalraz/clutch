@@ -79,7 +79,7 @@ Engagement rules:
    another pedal with extra steps. Reserve a true question only for triage (a
    wall versus inattention) and for destructive impulses, where a wrong action
    does harm. One named carve-out: the session-start intent ask. At session
-   start only, only when no gear is declared and not in a fan-out session,
+   start only, only when no gear is declared, nor a dispatch focus,
    the greeting may end with one question, build, ideate, ops, review, or investigate.
    It is asked once, never counted against the budget; ignoring it is a legal answer.
 2. Every engaged line is recognition-side. Frame by interest, novelty, or
