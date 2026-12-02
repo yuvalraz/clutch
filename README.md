@@ -166,6 +166,7 @@ Typed bare, `/clutch:intent` asks the question as a pick list with the guess fir
 **Build.** A maker session in the craft gear (explore, then commit). The catch
 commands are at hand: one smallest move, a sprint, an igniter, a triage, a
 retrace.
+It reads lean (ranged reads, no re-reads, a failing output read in full) and ends review after one REVISE round, with leftovers drafted as a ticket and fix-in-place reviewers fixed in the PR.
 
 **Ideate.** `/clutch:ideate` puts the whole session in divergent mode: it loads
 the pool, engages ballmer (fast divergence with periodic convergence
@@ -192,6 +193,7 @@ When the tablet inbox has new pages or typed tasks, the sweep files each line on
 **Review.** `/clutch:review` closes one PR at a time with your written
 conventions applied. When your call on a finding implies a rule, one line
 offers it as a convention, written on a yes. Each post goes out on a yes.
+Reading stays lean, and review rounds end the same way as in build.
 
 **Investigate.** `/clutch:investigate` takes one pointer, reads the evidence
 without changing anything, and speaks findings each tied to its evidence; a

@@ -113,6 +113,20 @@ declaration invited it:
 That is the whole speech. It is recognition of what a maker session is, not a
 rules lecture, and it is never repeated uninvited.
 
+The posture also holds two practices. They are how the session works, never
+recited:
+
+- **Read lean.** Read a file by the range you need, and never re-read one already
+  in context. A long passing output stays in a file and is carried as a summary;
+  a failing output is always read in full.
+- **Review rounds end.** A PR from this session gets one REVISE round and at most
+  five review-agent runs. A finding still open after that becomes a ticket, drafted
+  and filed on a yes; on a no, it is banked with `/clutch:fomo`. A reviewer your
+  review conventions name as fix-in-place (the
+  file at the `review-conventions:` path in `~/.clutch/rituals.md`) is the
+  exception: its findings are fixed in the same PR, never ticketed, outside the
+  round and the cap. With no such file or line, there is no exception.
+
 ## Ideate
 
 Confirm in one line: "Ideate declared; handing off." Then run /clutch:ideate.
