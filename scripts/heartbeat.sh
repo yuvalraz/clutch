@@ -15,13 +15,133 @@ INPUT=""
 PRELUDE=$(dirname "$0")/prelude.sh
 [ -f "$PRELUDE" ] || exit 0
 . "$PRELUDE" || exit 0
-[ "$CLUTCH_STATE" = 1 ] || exit 0
+
+# Hook input JSON: TOP-LEVEL string keys into v[], walking escapes, each
+# value capped at cap bytes. A caller appends its own END block that reads v.
+JSONTOP='
+    function dec(s,   o, k, e) {
+      o = ""
+      while ((k = index(s, "\\")) > 0) {
+        o = o substr(s, 1, k - 1); e = substr(s, k + 1, 1)
+        if (e == "n") o = o "\n"; else if (e == "t" || e == "r") o = o " "
+        else if (e == "\"" || e == "\\" || e == "/") o = o e
+        else if (e == "u") k += 4
+        s = substr(s, k + 2)
+      }
+      return o s
+    }
+    { all = all $0 "\n" }
+    END {
+      n = split(all, p, "\"")
+      depth = 0; instr = 0; key = ""; want = ""; CAP = cap
+      for (i = 1; i <= n; i++) {
+        if (!instr) {
+          if (i > 1 && key != "") { want = (p[i] ~ /^[ \t\r\n]*:[ \t\r\n]*$/) ? key : ""; key = "" }
+          else if (i > 1) want = ""
+          t = p[i]; depth += gsub(/[{[]/, "", t); t = p[i]; depth -= gsub(/[]}]/, "", t)
+          sd = depth; raw = ""; instr = 1; continue
+        }
+        # inside a string: a quote preceded by an odd run of backslashes is
+        # escaped. Keep at most CAP bytes of a value.
+        if (length(raw) < CAP) raw = raw substr(p[i], 1, CAP - length(raw))
+        # trailing backslash run: the last field of a split on non-backslash
+        # text (a run regex, gsub or per-char substr loop is quadratic in bwk awk)
+        b = 0
+        if (substr(p[i], length(p[i])) == "\\") { b = split(p[i], q, /[^\\]+/); b = length(q[b]) }
+        if (b % 2) { if (length(raw) < CAP) raw = raw "\""; continue }
+        instr = 0
+        if (want != "") { v[want] = raw; want = ""; key = "" }
+        else if (sd == 1) key = raw
+      }
+    }'
+
+# Fan-out (ENG-2443): a session a coordinator started opens its prompt with
+# a dispatch marker. Orca: past blank lines, at most Orca's own lead-in line
+# ("Please carry out this task from my Orca coordinator ...") and a
+# <pasted_content> opener, the next line starts "You are working inside
+# Orca" and "Your task ID is" is in its first 12 lines; a clutch-focus
+# line anywhere in it names the focus, else build. Otherwise the first line
+# (past blanks and an opener) is "clutch-focus: <focus>". A marker anywhere
+# else is no dispatch. The prompt is untrusted: the closed focus vocabulary
+# is the guard, and any other clutch-focus value means build. FANF is the
+# focus or empty. The raw case is a cheap prefilter; the awk reads the
+# prompt key only. CLUTCH_FANOUT=off turns this off.
+FANF=""
+if [ "${CLUTCH_FANOUT:-}" != off ]; then
+  case $INPUT in
+    *'Your task ID is'* | *clutch-focus:*)
+      FANF=$(printf '%s' "$INPUT" | LC_ALL=C awk -v cap=65536 -v re="$CLUTCH_FOCUS_RE" "$JSONTOP"'
+    END {
+      if (!("prompt" in v)) exit
+      m = split(dec(v["prompt"]), ln, "\n")
+      FC = "^[ \t]*clutch-focus:"; OP = "^[ \t]*<pasted_content([ \t>]|$)"
+      OR = "^[ \t]*You are working inside Orca"
+      LI = "^[ \t]*Please carry out this task from my Orca coordinator"
+      for (j = 1; j <= m && ln[j] ~ /^[ \t]*$/; j++) ;
+      k = j
+      if (k <= m && ln[k] ~ LI)
+        for (k++; k <= m && ln[k] ~ /^[ \t]*$/; k++) ;
+      if (k <= m && ln[k] ~ OP) for (k++; k <= m && ln[k] ~ /^[ \t]*$/; k++) ;
+      orca = 0
+      if (k <= m && ln[k] ~ OR) for (i = k; i <= k + 11 && i <= m; i++) if (index(ln[i], "Your task ID is")) orca = 1
+      if (!orca) {
+        if (j <= m && ln[j] ~ OP) for (j++; j <= m && ln[j] ~ /^[ \t]*$/; j++) ;
+        if (j > m || ln[j] !~ FC) exit
+      } else for (j = 1; j <= m && ln[j] !~ FC; j++) ;
+      if (j > m) { print "build"; exit }
+      f = ln[j]; sub(FC "[ \t]*", "", f); sub(/[ \t]+$/, "", f)
+      print ((f ~ re) ? f : "build")
+    }' 2>/dev/null) || FANF=""
+      ;;
+  esac
+  case $FANF in build | ideate | ops | review | investigate) ;; *) FANF="" ;; esac
+fi
+FANLINE=""
+if [ -n "$FANF" ]; then
+  FANLINE="clutch focus: $FANF, declared by the dispatch. Do not ask the session-start intent question; it is answered. Go straight to the task.
+"
+fi
+
+# fan_record: the intent record line, exactly as /clutch:intent's Record.
+fan_record() {
+  k=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" | tr ' ' -); case $k in *'
+'*) ;; *) [ -d "$HOME/.clutch" ] && { printf '%s %s\n' "$k" "$FANF" >> "$HOME/.clutch/intents"; } 2>/dev/null ;; esac || :
+}
+
+# Outside a clutch folder there is no tempo to write: the declared line
+# alone still stops the ask the anchor printed.
+if [ "$CLUTCH_STATE" != 1 ]; then
+  [ -n "$FANF" ] || exit 0
+  fan_record
+  printf '{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"%s"}}\n' "$(printf '%s' "$FANLINE" | tr -d '\n')"
+  exit 0
+fi
 
 # This session's own state folder when it has one, else the folder-wide
 # files. A turn refreshes the folder's mtime (touch -c never creates), so
 # the startup prune never takes a session that still gets prompts.
 if clutch_session_paths "$INPUT"; then
   touch -c "$CLUTCH_SDIR" 2>/dev/null || :
+fi
+
+# A fan-out session declares only when no gear is: the anchor's predicate,
+# the tempo reads as one of the five gear words. Then it writes the gear
+# the focus engages and records the intent, as /clutch:intent does.
+if [ -n "$FANF" ]; then
+  FANG=$(head -c 32 "$CLUTCH_SDIR/tempo" 2>/dev/null | tr -d '[:space:]') || FANG=""
+  case "$FANG" in
+    espresso | craft | ballmer | freefall | ferment) FANLINE="" ;;
+    *)
+      case $FANF in
+        ideate) FANG=ballmer ;;
+        ops | review) FANG=espresso ;;
+        *) FANG=craft ;;
+      esac
+      { [ "$CLUTCH_SDIR" != "$CLUTCH_DIR" ] || clutch_ensure_dir; } &&
+        { printf '%s\n' "$FANG" > "$CLUTCH_SDIR/tempo"; } 2>/dev/null
+      fan_record
+      ;;
+  esac
 fi
 
 # Emission budget: count of recorded uninvited lines this session (sprint,
@@ -100,7 +220,7 @@ fi
 # consumes. Every row, the terminal row, and the budget survive verbatim in
 # behaviour. Rationale lives in the constitution, which loads once at
 # SessionStart and is the place to explain rather than repeat.
-CTX="${TEMPOLINE}${SPRINTLINE}clutch dispatch spine (route on the primary activity, not the first keyword; quoted stalls do not count): spoken stall -> smallest-move; too-big next step WITH hesitation -> offer smallest-move; pre-dread before understood boring work -> ignite (not work already in motion, that is venting); same options circling 3+ turns with no edits -> STATE one smallest move, no yes needed; tangent or leap mid-task -> fomo, BANK ONLY (no background read, no auto-surfacing); undone task with cause unclear -> triage, ask the one question first; explicit timebox -> sprint; sustained shape mismatch (a single tangent is a fomo, a single terse reply is nothing) -> offer one gear shift.
+CTX="${FANLINE}${TEMPOLINE}${SPRINTLINE}clutch dispatch spine (route on the primary activity, not the first keyword; quoted stalls do not count): spoken stall -> smallest-move; too-big next step WITH hesitation -> offer smallest-move; pre-dread before understood boring work -> ignite (not work already in motion, that is venting); same options circling 3+ turns with no edits -> STATE one smallest move, no yes needed; tangent or leap mid-task -> fomo, BANK ONLY (no background read, no auto-surfacing); undone task with cause unclear -> triage, ask the one question first; explicit timebox -> sprint; sustained shape mismatch (a single tangent is a fomo, a single terse reply is nothing) -> offer one gear shift.
 TERMINAL: anything else, or no established focus -> SILENCE. The default and the safe state.
 clutch-budget: ${EMITS}/2 spent. Before any uninvited line append 'emit model <epoch seconds>' to ${CLUTCH_SREL}session-state; at 2, stay silent even on a match; a tick from the session's armed watch, beat or sweep is invited output too. One carve-out: the session-start intent ask (${CLUTCH_FOCI}), at session start only and only when no gear is declared, asked once, never counted against the budget; ignoring it is a legal answer."
 
@@ -122,41 +242,8 @@ case $INPUT in
   # A prompt cannot forge this raw substring: its quotes arrive escaped (\").
   *'"session_title"'*) ;;
   *)
-  [ "${CLUTCH_TITLE:-}" = off ] || TSEG=$(printf '%s' "$INPUT" | LC_ALL=C awk '
-    function dec(s,   o, k, e) {
-      o = ""
-      while ((k = index(s, "\\")) > 0) {
-        o = o substr(s, 1, k - 1); e = substr(s, k + 1, 1)
-        if (e == "n") o = o "\n"; else if (e == "t" || e == "r") o = o " "
-        else if (e == "\"" || e == "\\" || e == "/") o = o e
-        else if (e == "u") k += 4
-        s = substr(s, k + 2)
-      }
-      return o s
-    }
-    { all = all $0 "\n" }
+  [ "${CLUTCH_TITLE:-}" = off ] || TSEG=$(printf '%s' "$INPUT" | LC_ALL=C awk -v cap=8192 "$JSONTOP"'
     END {
-      n = split(all, p, "\"")
-      depth = 0; instr = 0; key = ""; want = ""; CAP = 8192
-      for (i = 1; i <= n; i++) {
-        if (!instr) {
-          if (i > 1 && key != "") { want = (p[i] ~ /^[ \t\r\n]*:[ \t\r\n]*$/) ? key : ""; key = "" }
-          else if (i > 1) want = ""
-          t = p[i]; depth += gsub(/[{[]/, "", t); t = p[i]; depth -= gsub(/[]}]/, "", t)
-          sd = depth; raw = ""; instr = 1; continue
-        }
-        # inside a string: a quote preceded by an odd run of backslashes is
-        # escaped. Keep at most CAP bytes of a value: the gist needs one line.
-        if (length(raw) < CAP) raw = raw substr(p[i], 1, CAP - length(raw))
-        # trailing backslash run: the last field of a split on non-backslash
-        # text (a run regex, gsub or per-char substr loop is quadratic in bwk awk)
-        b = 0
-        if (substr(p[i], length(p[i])) == "\\") { b = split(p[i], q, /[^\\]+/); b = length(q[b]) }
-        if (b % 2) { if (length(raw) < CAP) raw = raw "\""; continue }
-        instr = 0
-        if (want != "") { v[want] = raw; want = ""; key = "" }
-        else if (sd == 1) key = raw
-      }
       if (!("prompt" in v)) exit
       pr = dec(substr(v["prompt"], 1, 4096)); gsub(/\r/, " ", pr)
       full = pr; gsub(/[\001-\037 ]+/, " ", full); sub(/^ /, "", full); sub(/ $/, "", full)
