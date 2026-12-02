@@ -1,7 +1,11 @@
 #!/bin/sh
 # Fan-out sessions (ENG-2443): a session a coordinator started carries a
-# dispatch marker in its first prompt, the Orca worker preamble ("Your task
-# ID is" with "Orca") or a line "clutch-focus: <focus>". With no gear
+# dispatch marker where a real dispatch puts it: a prompt that opens with
+# the Orca worker preamble ("You are working inside Orca", after at most one
+# lead-in line naming Orca and a <pasted_content> opener, with "Your task ID
+# is" in the first 12 lines; a clutch-focus line anywhere in it names the
+# focus) or with a line "clutch-focus: <focus>". A marker mid-prompt is not
+# a dispatch. With no gear
 # declared, the heartbeat declares the focus itself (build by default, an
 # invalid clutch-focus value falls back to build): it writes the gear to the
 # session's tempo file, appends the intent record line, and leads its
@@ -52,7 +56,16 @@ print(d["hookSpecificOutput"]["additionalContext"])'
 
 intents() { cat "$T/home/.clutch/intents" 2>/dev/null; }
 
-ORCA='You are a worker in an Orca orchestration.\nYour task ID is task-42. Dispatch ID d-7.\n\nFix the parser.'
+# The real Orca dispatch shape, abbreviated: a lead-in, a pasted brief whose
+# preamble opens it, and a clutch-focus line deep in the TASK block.
+LEAD='Please carry out this task from my Orca coordinator by following the brief I pasted below. \n\n<pasted_content id=\"ff45\">\n'
+PRE='You are working inside Orca, a multi-agent IDE.\nYou are a dispatched worker.\nYour coordinator receives mail you send with no recipient.\nYour task ID is: task_519423f93fcc\n'
+HELP='  orca orchestration send --to <id> --subject <s>\n  orca orchestration ask --question <q>\n  orca orchestration worker_done\n\n'
+TAIL='\n\nYou build one change.\n</pasted_content id=\"ff45\">'
+orca() { printf '%s' "$LEAD$PRE$HELP$HELP$HELP$HELP=== TASK ===\nclutch-focus: $1$TAIL"; }
+ORCA=$(orca build)
+# bare form: the preamble opens the prompt, no lead-in, no wrapper
+BARE='You are working inside Orca, a multi-agent IDE.\nYou are a dispatched worker.\nYour task ID is: task_1\n\n=== TASK ===\nFix the parser.'
 DECL='clutch focus: %s, declared by the dispatch. Do not ask the session-start intent question; it is answered. Go straight to the task.'
 
 # declared <case> <dir> <output> <focus> <gear> <tempo file>: the fan-out shape.
@@ -79,14 +92,28 @@ OUT=$(hb "$T/repo" "$(mk "$ORCA")"); RC=$?
 [ "$RC" = 0 ] || fail "1 exit $RC"
 declared 1 "$T/repo" "$OUT" build craft "$T/repo/.clutch/tempo"
 
-# 2. clutch-focus: ops (leading whitespace) -> ops, espresso
+# 1b. bare Orca form -> build (e)
 fresh
-OUT=$(hb "$T/repo" "$(mk 'Sweep the inbox.\n  clutch-focus: ops\nthanks')")
+OUT=$(hb "$T/repo" "$(mk "$BARE")")
+declared 1b "$T/repo" "$OUT" build craft "$T/repo/.clutch/tempo"
+
+# 1c. Orca fixture with clutch-focus: review deep in the TASK block -> review (d)
+fresh
+OUT=$(hb "$T/repo" "$(mk "$(orca review)")")
+declared 1c "$T/repo" "$OUT" review espresso "$T/repo/.clutch/tempo"
+
+# 2. clutch-focus: ops as the first non-blank line (leading whitespace) -> ops
+fresh
+OUT=$(hb "$T/repo" "$(mk '\n  clutch-focus: ops\nSweep the inbox.')")
 declared 2 "$T/repo" "$OUT" ops espresso "$T/repo/.clutch/tempo"
+# 2b. ... or the first line inside a pasted_content opener
+fresh
+OUT=$(hb "$T/repo" "$(mk '<pasted_content id=\"a1\">\nclutch-focus: ops\nSweep the inbox.\n</pasted_content id=\"a1\">')")
+declared 2b "$T/repo" "$OUT" ops espresso "$T/repo/.clutch/tempo"
 
 # 3. both markers -> the clutch-focus line decides
 fresh
-OUT=$(hb "$T/repo" "$(mk "${ORCA}\\nclutch-focus: review")")
+OUT=$(hb "$T/repo" "$(mk "${BARE}\\nclutch-focus: review")")
 declared 3 "$T/repo" "$OUT" review espresso "$T/repo/.clutch/tempo"
 fresh
 OUT=$(hb "$T/repo" "$(mk 'clutch-focus: ideate')")
@@ -124,9 +151,16 @@ OUT=$(hb "$T/repo" "$(mk "$ORCA")")
 [ "$(cat "$T/repo/.clutch/tempo")" = ballmer ] || fail "6 geared tempo rewritten"
 [ -e "$T/home/.clutch/intents" ] && fail "6 geared session wrote an intents record"
 
-# 7. normal prompt, and near misses -> no tempo, no record, today's output
+# 7. normal prompt, near misses, and markers mid-prompt -> no tempo, no
+# record, today's output: (a) an Orca brief pasted after other text, (b) the
+# ENG-2443 ticket text, (c) clutch-focus on line 3, a brief with no task ID
+TICKET='Fan-out worker sessions skip the intent ask\n\nA worker an Orca coordinator dispatches gets a prompt whose preamble says \"Your task ID is\". The anchor still asks build, ideate, ops?\nSupport a clutch-focus: build line too.'
 for P in 'Fix the parser.' 'Orca is down, look at it.' 'Your task ID is t-1, fix it.' \
-  'please set clutch-focus: ops' 'x clutch-focus: ops' 'clutch-focus ops'; do
+  'please set clutch-focus: ops' 'x clutch-focus: ops' 'clutch-focus ops' \
+  "Why did this worker stall? Its brief:\\n\\n$BARE" \
+  "Look at this.\\nIt came from my Orca coordinator.\\n$ORCA" \
+  "$TICKET" 'Sweep the inbox.\nthanks\n  clutch-focus: ops' \
+  'You are working inside Orca, a multi-agent IDE.\nFix the parser.\n\n\n\n\n\n\n\n\n\n\nYour task ID is: task_1'; do
   fresh
   OUT=$(hb "$T/repo" "$(mk "$P")")
   [ "$OUT" = "$BASE" ] || fail "7 prompt '$P' changed output: $OUT"
@@ -164,6 +198,16 @@ OUT=$(hb "$T/plain" "$(mk "$ORCA")"); RC=$?
 [ "$(intents)" = "plain build" ] || fail "11 intents record is '$(intents)'"
 OUT=$(hb "$T/plain" "$(mk 'Fix the parser.')")
 [ -z "$OUT" ] || fail "11b normal prompt outside a repo printed: $OUT"
+
+# 12. docs say what the hook does: the heartbeat row's writes, no tempo
+# outside a clutch folder, the off switch, the anchored rule
+R="$HERE/../README.md"; S="$HERE/../skills/intent/SKILL.md"
+pin() { grep -qF -- "$3" "$2" || fail "12 $1: missing '$3'"; }
+pin readme-writes "$R" "the tempo file and one \`~/.clutch/intents\` line"
+pin readme-plain "$R" 'outside a clutch folder only the record and the line, never a tempo'
+pin readme-rule "$R" 'a prompt that opens with the Orca worker preamble'
+pin skill-off "$S" 'unless `CLUTCH_FANOUT=off`'
+pin skill-rule "$S" 'a prompt that opens with the Orca worker preamble'
 
 [ "$FAILS" = 0 ] || { echo "fanout: $FAILS failure(s)"; exit 1; }
 echo "fanout: ok"

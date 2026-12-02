@@ -145,8 +145,9 @@ The session-start ask happens once, in the anchor's greeting, and only when no
 gear is declared. Ignoring it and starting to work is an answer that closes
 the matter; the skill never re-asks uninvited. Declaring later stays open by
 invoking /clutch:intent at any time. A dispatched (fan-out) session is never
-asked: the heartbeat declares its focus from the dispatch marker in its first
-prompt and says so in context.
+asked unless `CLUTCH_FANOUT=off`: on
+a prompt that opens with the Orca worker preamble or with a clutch-focus
+line, the heartbeat declares its focus and says so in context.
 
 The gear is session-scoped: a new session (startup or /clear) opens in
 neutral, so the ask fires at every fresh start; resume and compaction inherit
