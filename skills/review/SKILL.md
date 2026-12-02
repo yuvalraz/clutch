@@ -93,6 +93,10 @@ PR:
 5. When the PR closes (posted, approved, or set aside by the user),
    checkpoint in one line naming what moved, then ask which PR comes next.
 
+Reading stays lean: read the diff and files by the ranges you need, and never
+re-read one already in context. A long passing output, such as a test run, stays
+in a file and is carried as a summary; a failing output is always read in full.
+
 ### Step 4: Harvest
 
 When the user's call on a finding implies a rule the conventions do not hold
@@ -167,6 +171,12 @@ behavior:
 - **A PR that turns into a build leaves review.** A fix you would write
   yourself, a redesign: name it, bank it as a focus or an idea, and stay in
   review. Building it is a fresh session declared with `/clutch:intent build`.
+- **Review rounds end.** On your own PR, review agents run for one REVISE round and at
+  most five runs. A finding still open after that becomes a ticket, drafted and
+  filed on a yes; on a no, it is banked with `/clutch:fomo`. A reviewer the
+  conventions name as fix-in-place is the
+  exception: its findings are fixed in the same PR, never ticketed, outside the
+  round and the cap. The fix itself is a build, as the bullet above says.
 - **No counts, no overdue framing, no queue totals.** A PR is named by what
   it needs now, never as overdue, stale, or waiting long.
 - **Pull, never push.** Review opens the PR you name; it never polls for PRs

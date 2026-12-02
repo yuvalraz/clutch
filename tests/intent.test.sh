@@ -67,6 +67,17 @@ pin "$S" "skill: investigate handoff" 'run /clutch:investigate'
 pin "$S" "skill: investigate confirm" 'Investigate declared; handing off.'
 pin "$S" "skill: description trigger" 'answers the session-start intent question'
 pin "$S" "skill: invocation scope"    'A stray "build" mid-conversation invokes nothing'
+# Build practices (reading discipline, review rounds end), never recited.
+pin "$S" "skill: read lean"           'Read lean.'
+pin "$S" "skill: no re-read"          'never re-read one already'
+pin "$S" "skill: failing read in full" 'a failing output is always read in full'
+pin "$S" "skill: one REVISE round"    'one REVISE round'
+pin "$S" "skill: fix-in-place"        'fix-in-place'
+pin "$S" "skill: never ticketed"      'never ticketed'
+pin "$S" "skill: five-run cap"        'five review-agent runs'
+pin "$S" "skill: ticket on a yes"     'filed on a yes; on a no, it is banked with `/clutch:fomo`'
+pin "$S" "skill: conventions pointer" 'file at the `review-conventions:` path in `~/.clutch/rituals.md`'
+pin "$S" "skill: outside the cap"     'round and the cap. With no such file or line, there is no exception.'
 # The answer path: a plain "build" or "ideate" reply must be able to invoke
 # the skill, so model invocation stays enabled (negative pin).
 if grep -q 'disable-model-invocation: true' "$S"; then

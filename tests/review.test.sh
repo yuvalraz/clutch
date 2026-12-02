@@ -163,6 +163,18 @@ pin "$R" "README: review one PR at a time"   '`/clutch:review` closes one PR at 
 pin "$R" "README: convention on a yes"       'offers it as a convention, written on a yes'
 pin "$R" "README: post on a yes"             'Each post goes out on a yes'
 
+# --- review skill: reading discipline and review rounds end
+pin "$RV" "review: reading stays lean"       'Reading stays lean'
+pin "$RV" "review: failing read in full"     'a failing output is always read in full'
+pin "$RV" "review: one REVISE round"         'one REVISE round'
+pin "$RV" "review: fix-in-place"             'fix-in-place'
+pin "$RV" "review: never ticketed"           'never ticketed'
+pin "$RV" "review: own PR, five-run cap"     'On your own PR, review agents run for one REVISE round and at'
+pin "$RV" "review: ticket on a yes"          'filed on a yes; on a no, it is banked with `/clutch:fomo`'
+pin "$RV" "review: fix is a build"           'round and the cap. The fix itself is a build'
+pin "$R" "README: build reads lean"          'It reads lean (ranged reads, no re-reads, a failing output read in full)'
+pin "$R" "README: review reads lean"         'Reading stays lean, and review rounds end the same way as in build.'
+
 # --- local mirror of the private-vocab, intent, F and G wording gates.
 # Same regex strings as ops.test.sh; rc 1 = clean, 0 = leak,
 # >=2 = loud grep failure.
@@ -193,6 +205,10 @@ check_empty "F daemon (review)"            -niE "$PAT_F" "$RV"
 check_empty "G template (review)"          -nF  "$PAT_T" "$RV"
 # A `$` + digit in a SKILL.md body is argument shorthand and gets swallowed.
 check_empty "argument shorthand (review)"  -nE '\$[0-9]' "$RV"
+# Shipped prose names no employer or team.
+check_empty "no company name (review)"     -niE 'brand[l]ight' "$RV"
+check_empty "no company name (intent)"     -niE 'brand[l]ight' "$I"
+check_empty "no company name (README)"     -niE 'brand[l]ight' "$R"
 # Joined first: the old phrase wrapped across lines, which a line grep misses.
 tr -s '[:space:]' ' ' < "$TP" | grep -qF 'review run in espresso'
 rc=$?
