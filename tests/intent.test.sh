@@ -78,6 +78,14 @@ pin "$S" "skill: five-run cap"        'five review-agent runs'
 pin "$S" "skill: ticket on a yes"     'filed on a yes; on a no, it is banked with `/clutch:fomo`'
 pin "$S" "skill: conventions pointer" 'file at the `review-conventions:` path in `~/.clutch/rituals.md`'
 pin "$S" "skill: outside the cap"     'round and the cap. With no such file or line, there is no exception.'
+# Prototype fidelity: frame-first measurement and the interaction-state matrix.
+pin "$S" "skill: proto state by state" 'UI from a prototype matches it, state by state.'
+pin "$S" "skill: proto over http"     'Serve the prototype over'
+pin "$S" "skill: proto outside in"   'measure computed styles outside in'
+pin "$S" "skill: proto frame first"   'frame first, then sections, then components'
+pin "$S" "skill: proto state matrix"  'matrix on both sides: hover, click and drill-downs'
+pin "$S" "skill: proto DS props"      'design-system props, never'
+pin "$R" "README: proto state matrix" 'UI built from a prototype is matched state by state'
 # The answer path: a plain "build" or "ideate" reply must be able to invoke
 # the skill, so model invocation stays enabled (negative pin).
 if grep -q 'disable-model-invocation: true' "$S"; then

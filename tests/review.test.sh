@@ -174,6 +174,10 @@ pin "$RV" "review: ticket on a yes"          'filed on a yes; on a no, it is ban
 pin "$RV" "review: fix is a build"           'round and the cap. The fix itself is a build'
 pin "$R" "README: build reads lean"          'It reads lean (ranged reads, no re-reads, a failing output read in full)'
 pin "$R" "README: review reads lean"         'Reading stays lean, and review rounds end the same way as in build.'
+pin "$RV" "review: proto UI evidence"        'A UI PR built from a prototype needs interaction-state evidence'
+pin "$RV" "review: proto hover shots"        'hover and tooltip states'
+pin "$RV" "review: proto missing row"        'A missing row is a finding.'
+pin "$R" "README: proto review evidence"     'A UI PR built from a prototype shows its interaction-state evidence'
 
 # --- local mirror of the private-vocab, intent, F and G wording gates.
 # Same regex strings as ops.test.sh; rc 1 = clean, 0 = leak,
