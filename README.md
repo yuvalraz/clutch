@@ -93,7 +93,8 @@ only at one of those moments.
   holds such waits and no watch is told to arm a watch once per new wait, and once more after its silent check ends.
   When every wait is a PR, the watch is a silent check that the session starts in the background:
   it reads the PRs every 10 minutes from 08:00 to 21:59 and wakes the session only when one
-  merged, closed, got a review or comment from someone other than you or a bot,
+  merged, closed, got a review or comment from someone other than you or a bot
+  (a bot's review counts when it requests changes, or its text starts "Needs changes"),
   became ready to merge in a repo your `### Merge` list names (`mergeable`),
   or gh failed on one 3 reads in a row (`unreadable`).
   Each watch tick also merges the clean PRs among its waits in those repos, approved or listed `no-review`, with a merge commit.

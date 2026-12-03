@@ -76,7 +76,7 @@ ghq() {
   wait "$GHQ_K"
   return "$GHQ_RC"
 }
-Q='query($o:String!,$r:String!,$n:Int!){viewer{login} repository(owner:$o,name:$r){pullRequest(number:$n){state updatedAt comments(last:50){nodes{createdAt author{__typename login}}} reviews(last:50){nodes{state submittedAt author{__typename login}}}}}}'
+Q='query($o:String!,$r:String!,$n:Int!){viewer{login} repository(owner:$o,name:$r){pullRequest(number:$n){state updatedAt comments(last:50){nodes{createdAt author{__typename login}}} reviews(last:50){nodes{state body submittedAt author{__typename login}}}}}}'
 
 GW='$4 ~ /^gh:/ {
     r = $4; sub(/[,;:.\r]+$/, "", r); x = substr(r, 4)
@@ -129,9 +129,15 @@ while [ "$R" -lt "$MAX" ]; do
     # skips the wait this round: "no marks" would wake on old evidence.
     BEFF=$(LC_ALL=C awk -v r="$REF" -v b="$BASE" '$1 == r && NF == 2 && $2 > m { m = $2 } END { print (m > b) ? m : b }' "$WF") || continue
     case $BEFF in $ISO) ;; *) continue ;; esac
+    # A bot COMMENTED review whose text (past leading HTML comments) starts
+    # "Needs changes" asks for changes (cursor[bot]): it reads as one. The
+    # body only feeds the test, never the output.
     F='.data.viewer.login as $me | .data.repository.pullRequest as $p | "'"$BEFF"'" as $b
-      | [($p.reviews.nodes // [])[] | select((.submittedAt // "") > $b and .author.login != $me
-          and (.author.__typename != "Bot" or .state == "CHANGES_REQUESTED"))] | sort_by(.submittedAt) | . as $rv
+      | [($p.reviews.nodes // [])[] | select((.submittedAt // "") > $b and .author.login != $me)
+          | if .author.__typename == "Bot" and .state == "COMMENTED"
+              and ((.body // "") | test("\\A(\\s|<!--[\\s\\S]*?-->)*needs changes"; "i"))
+            then .state = "CHANGES_REQUESTED" else . end
+          | select(.author.__typename != "Bot" or .state == "CHANGES_REQUESTED")] | sort_by(.submittedAt) | . as $rv
       | [($p.comments.nodes // [])[] | select((.createdAt // "") > $b and .author.login != $me
           and .author.__typename != "Bot")] | . as $cm
       | ([$p.updatedAt // "", $rv[].submittedAt, $cm[].createdAt] | max) as $t

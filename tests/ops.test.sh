@@ -367,7 +367,7 @@ if grep -qiE '^disable-model-invocation:[[:space:]]*["'"'"']?true' "$WS"; then
 fi
 fpin "$WS" "W3 delete on empty read"    'Exit status 0 with empty output, or exit status 1 with no error text, means no wait is left: delete the recurring task whose prompt is `/clutch:watch @<tag>` and say so in one line.'
 fpin "$WS" "W4 keep on bad read"        'Any other outcome, error text included, keeps the watch: say once that the waits cannot be read, and stay silent about it on later ticks.'
-fpin "$WS" "W5 not the user, not a bot" 'A review, comment, reply or message from the user or a bot does not count, except a review that requests changes, which counts from anyone but the user.'
+fpin "$WS" "W5 not the user, not a bot" 'A review, comment, reply or message from the user or a bot does not count, except a review that requests changes, which counts from anyone but the user. A bot review whose text starts "Needs changes" requests changes too, even when GitHub marks it a comment.'
 fpin "$WS" "W5b gh read updatedAt"      '`gh pr view <number> --repo <owner>/<repo> --json state,reviews,comments,updatedAt`'
 fpin "$WS" "W5c gh re-held baseline"    "the re-held baseline is that PR's \`updatedAt\` from the same read."
 fpin "$WS" "W5d linear movement"        '- linear: an `updatedAt` newer than the baseline with a different state, or a comment newer than the baseline.'
