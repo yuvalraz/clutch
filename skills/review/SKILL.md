@@ -97,6 +97,11 @@ Reading stays lean: read the diff and files by the ranges you need, and never
 re-read one already in context. A long passing output, such as a test run, stays
 in a file and is carried as a summary; a failing output is always read in full.
 
+A UI PR built from a prototype needs interaction-state evidence, not only the
+resting view: the matrix rows for hover, click and drill-downs, tooltips,
+keyboard focus and linked controls, styles measured frame first, and shots of the
+hover and tooltip states. A missing row is a finding.
+
 ### Step 4: Harvest
 
 When the user's call on a finding implies a rule the conventions do not hold

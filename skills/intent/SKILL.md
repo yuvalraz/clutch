@@ -126,6 +126,12 @@ recited:
   file at the `review-conventions:` path in `~/.clutch/rituals.md`) is the
   exception: its findings are fixed in the same PR, never ticketed, outside the
   round and the cap. With no such file or line, there is no exception.
+- **UI from a prototype matches it, state by state.** Serve the prototype over
+  http at the build's window width, measure computed styles outside in (the page
+  frame first, then sections, then components), and run the interaction-state
+  matrix on both sides: hover, click and drill-downs, tooltips, keyboard focus,
+  linked controls. Each fix maps a measured value onto design-system props, never
+  ad-hoc styling. Your frontend skill holds the full method, when one carries it.
 
 ## Ideate
 
