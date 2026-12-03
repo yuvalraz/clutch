@@ -320,6 +320,8 @@ fx() {
 }
 cm() { printf '{"createdAt":"%s","author":{"__typename":"%s","login":"%s"}}' "$1" "$2" "$3"; }
 rv() { printf '{"state":"%s","submittedAt":"%s","author":{"__typename":"%s","login":"%s"}}' "$1" "$2" "$3" "$4"; }
+# rvb <state> <t> <type> <login> <body>: rv with a body, given as a JSON value (a quoted, escaped string or null).
+rvb() { printf '{"state":"%s","body":%s,"submittedAt":"%s","author":{"__typename":"%s","login":"%s"}}' "$1" "$5" "$2" "$3" "$4"; }
 # pr <rounds> <tag>: run the poller; OUT, RC, ERR, NGH (gh calls). PBEAT
 # sets CLUTCH_BEAT, PSCRIPT another staged poll.sh, PSH the shell (sh), PBIN
 # the fake bin dir ($T/mbin). /bin/dash (macOS 26.6) now and then dies of
@@ -368,6 +370,22 @@ own1; fx o_r_1 OPEN "$NEW" '' "$(rv CHANGES_REQUESTED "$NEW" Bot copilot-pull-re
 pr 1 @0123abcd; ok "M8 bot changes requested" 0 "$(nl 'gh:o/r#1 review CHANGES_REQUESTED' "$CLOSE")" 1
 own1; fx o_r_1 OPEN "$NEW" '' "$(rv CHANGES_REQUESTED "$NEW" User me)"
 pr 1 @0123abcd; ok "M9 viewer changes requested" 0 "$ENDED" 1
+# M8b (ENG-2499): cursor[bot] asks for changes in a COMMENTED review whose text starts "Needs changes".
+own1; fx o_r_1 OPEN "$NEW" '' "$(rvb COMMENTED "$NEW" Bot cursor '"Needs changes.\n\nfoo"')"
+pr 1 @0123abcd; ok "M8b bot comment review, needs changes" 0 "$(nl 'gh:o/r#1 review CHANGES_REQUESTED' "$CLOSE")" 1
+case $OUT in *foo* | *eeds*) echo "FAIL: M8b -- review body in output [$OUT]"; fail=1 ;; esac
+own1; fx o_r_1 OPEN "$NEW" '' "$(rvb COMMENTED "$NEW" Bot cursor '"<!-- cursor meta -->\n  needs changes: x"')"
+pr 1 @0123abcd; ok "M8c needs changes after an HTML comment" 0 "$(nl 'gh:o/r#1 review CHANGES_REQUESTED' "$CLOSE")" 1
+case $OUT in *meta* | *eeds*) echo "FAIL: M8c -- review body in output [$OUT]"; fail=1 ;; esac
+own1; fx o_r_1 OPEN "$NEW" '' "$(rvb COMMENTED "$NEW" Bot cursor '"Looks good"')"
+pr 1 @0123abcd; ok "M8d bot comment review, other text" 0 "$ENDED" 1
+own1; fx o_r_1 OPEN "$NEW" '' "$(rvb COMMENTED "$NEW" Bot cursor null)"
+pr 1 @0123abcd; ok "M8e bot comment review, null body" 0 "$ENDED" 1
+own1; fx o_r_1 OPEN "$NEW" '' "$(rvb APPROVED "$NEW" Bot cursor '"Needs changes"')"
+pr 1 @0123abcd; ok "M8f bot approval saying needs changes" 0 "$ENDED" 1
+MID=$(iso $((NOW - 700)))
+own1; fx o_r_1 OPEN "$NEW" '' "$(rv APPROVED "$MID" User al),$(rvb COMMENTED "$NEW" Bot cursor '"Needs changes."')"
+pr 1 @0123abcd; ok "M8g needs changes after a human approval" 0 "$(nl 'gh:o/r#1 review CHANGES_REQUESTED' "$CLOSE")" 1
 # M10: older than or equal to the baseline never moves.
 own1; fx o_r_1 MERGED "$B0" "$(cm "$B0" User al)" "$(rv APPROVED "$OLD" User al),$(rv CHANGES_REQUESTED "$B0" User al)"
 pr 1 @0123abcd; ok "M10 not newer" 0 "$ENDED" 1

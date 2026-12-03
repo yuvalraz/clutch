@@ -44,7 +44,7 @@ Read each wait once, by its kind, against its baseline. Only this counts as move
 - ld: a flag version other than the baseline.
 - dd: a monitor state other than the baseline.
 
-A review, comment, reply or message from the user or a bot does not count, except a review that requests changes, which counts from anyone but the user.
+A review, comment, reply or message from the user or a bot does not count, except a review that requests changes, which counts from anyone but the user. A bot review whose text starts "Needs changes" requests changes too, even when GitHub marks it a comment.
 
 A wait that moved: append its `moved:` line first, with the constitution's worklog snippet, verb `moved:` and text `<kind>:<ref> @<tag> <what moved>`. Copy the ref exactly from its `wait:` line, as its own token followed by a space.
 If the thing is still open after the move, such as approved, commented or changes requested, append a fresh `wait:` line right after that `moved:` line, with the same snippet and text `<kind>:<ref> <new baseline> @<tag> <text>`: the same ref, the new baseline and the same `@<tag>`, so a later merge stays watched.
