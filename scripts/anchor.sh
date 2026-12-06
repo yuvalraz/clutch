@@ -162,7 +162,7 @@ if [ "$FRESH" = 1 ]; then
   case "$INPUT" in
     *'"source":"startup"'* | *'"source": "startup"'* | \
       *'"source":"clear"'* | *'"source": "clear"'*)
-      rm -f "$CLUTCH_SDIR/tempo" 2>/dev/null || :
+      rm -f "$CLUTCH_SDIR/tempo" "$CLUTCH_SDIR/fanout-anchor" 2>/dev/null || :
       ;;
   esac
   if clutch_ensure_dir; then
@@ -192,7 +192,7 @@ $PS_D
 "* | *"
 $PS_D/"*) continue ;;
     esac
-    rm -f "$PS_D/tempo" "$PS_D/session-state" "$PS_D/sprint-start" "$PS_D"/session-state.tmp* 2>/dev/null
+    rm -f "$PS_D/tempo" "$PS_D/session-state" "$PS_D/sprint-start" "$PS_D/fanout-anchor" "$PS_D"/session-state.tmp* 2>/dev/null
     rmdir "$PS_D" 2>/dev/null || :
   done
 fi
