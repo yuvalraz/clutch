@@ -24,7 +24,7 @@
 # HOME. PRELUDE_SH, ANCHOR_SH, STOP_SH and CONST_FILE override the targets
 # for replay against a historical version. Silent on pass apart from PASS.
 set -u
-unset CLUTCH_WATCH CLUTCH_POLL CLUTCH_POLL_SLEEP CLUTCH_INVESTIGATE CLAUDE_PLUGIN_ROOT
+unset CLUTCH_WATCH CLUTCH_POLL CLUTCH_POLL_SLEEP CLUTCH_INVESTIGATE CLAUDE_PLUGIN_ROOT ORCA_TERMINAL_HANDLE
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 P=${PRELUDE_SH:-$HERE/../scripts/prelude.sh}

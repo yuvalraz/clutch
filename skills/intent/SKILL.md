@@ -167,7 +167,9 @@ the matter; the skill never re-asks uninvited. Declaring later stays open by
 invoking /clutch:intent at any time. A dispatched (fan-out) session is never
 asked unless `CLUTCH_FANOUT=off`: on
 a prompt that opens with the Orca worker preamble or with a clutch-focus
-line, the heartbeat declares its focus and says so in context.
+line, the heartbeat declares its focus and says so in context; in an Orca
+worker's pane (listed by `orca orchestration worker-list`) the anchor
+declares build at session start in place of the ask.
 
 The gear is session-scoped: a new session (startup or /clear) opens in
 neutral, so the ask fires at every fresh start; resume and compaction inherit

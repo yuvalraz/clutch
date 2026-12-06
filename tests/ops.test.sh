@@ -12,7 +12,7 @@
 # The watch skill: fixed-string pins on its tick prose, and its tagged read
 # line run as a round trip against the same wait snippet.
 set -u
-unset CLUTCH_INVESTIGATE
+unset CLUTCH_INVESTIGATE ORCA_TERMINAL_HANDLE
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 O=${OPS_SKILL:-$HERE/../skills/ops/SKILL.md}

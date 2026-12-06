@@ -20,7 +20,7 @@
 # asks four-way, G20 clutch_guess_intent rc both ways).
 # Every anchor run must leave stderr empty. Silent apart from PASS.
 set -u
-unset CLUTCH_GUESS CLUTCH_WATCH CLUTCH_INVESTIGATE CLAUDE_PLUGIN_ROOT
+unset CLUTCH_GUESS CLUTCH_WATCH CLUTCH_INVESTIGATE CLAUDE_PLUGIN_ROOT ORCA_TERMINAL_HANDLE
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)

@@ -14,7 +14,7 @@
 # scripts/ dir beside the real prelude.sh before executing it; a historical
 # anchor replayed here fails on a question assert, never on the guard.
 set -u
-unset CLUTCH_INVESTIGATE
+unset CLUTCH_INVESTIGATE ORCA_TERMINAL_HANDLE
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 S=${INTENT_SKILL:-$HERE/../skills/intent/SKILL.md}

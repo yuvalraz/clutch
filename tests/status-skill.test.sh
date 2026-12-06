@@ -28,7 +28,7 @@
 # CLUTCH_PER_SESSION=off nor CLUTCH_WATCH=off); anything else, and no
 # argument, is fbb2aa8's report byte for byte.
 set -u
-unset CLUTCH_PER_SESSION CLUTCH_WATCH
+unset CLUTCH_PER_SESSION CLUTCH_WATCH ORCA_TERMINAL_HANDLE
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)

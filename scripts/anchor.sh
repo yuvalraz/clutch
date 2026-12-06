@@ -27,11 +27,48 @@ guess_ask() {
   GUESS=$(clutch_guess_intent 2>/dev/null) || return 1
   printf 'Intent for this session: looks like %s again; say go, or pick %s. /clutch:intent sets the frame.\n' "$GUESS" "$CLUTCH_FOCI"
 }
+# An Orca-dispatched worker: its first prompt comes after this ask, so the
+# heartbeat's prompt markers miss it. Every Orca pane has a handle; a worker's
+# is a worker's terminal in worker-list. Untrusted env, so the handle's shape
+# is checked first; orca is killed after 3 s (no timeout(1) on macOS; a
+# trapless 1 s loop, as poll.sh ghq). Any doubt returns 1: today's ask.
+orca_worker() {
+  [ "${CLUTCH_FANOUT:-}" != off ] || return 1
+  case ${ORCA_TERMINAL_HANDLE:-} in term_*) ;; *) return 1 ;; esac
+  case ${ORCA_TERMINAL_HANDLE#term_} in '' | *[!A-Za-z0-9-]*) return 1 ;; esac
+  command -v orca >/dev/null 2>&1 || return 1
+  OW_F=$(mktemp 2>/dev/null) || return 1
+  orca orchestration worker-list --json </dev/null >"$OW_F" 2>/dev/null &
+  OW_P=$!
+  ( n=0; while [ "$n" -lt 3 ]; do /bin/sleep 1; n=$((n + 1)); done; kill "$OW_P" ) >/dev/null 2>&1 &
+  OW_K=$!
+  wait "$OW_P" 2>/dev/null
+  OW_RC=$?
+  kill "$OW_K" 2>/dev/null
+  wait "$OW_K" 2>/dev/null
+  [ "$OW_RC" = 0 ] && grep -qF "\"terminal\":\"$ORCA_TERMINAL_HANDLE\"" "$OW_F" 2>/dev/null
+  OW_RC=$?
+  rm -f "$OW_F" 2>/dev/null
+  return "$OW_RC"
+}
+# The ask, or for a worker the dispatch's declared focus (heartbeat's line)
+# and its intents record line, as /clutch:intent records it.
+ask() {
+  OW=0
+  if orca_worker; then
+    OW=1
+    printf 'clutch focus: build, declared by the dispatch. Do not ask the session-start intent question; it is answered. Go straight to the task.\n'
+    k=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" | tr ' ' -); case $k in *'
+'*) ;; *) [ -d "$HOME/.clutch" ] && { printf '%s build\n' "$k" >> "$HOME/.clutch/intents"; } 2>/dev/null ;; esac
+    return 0
+  fi
+  guess_ask || printf 'Intent for this session: %s? /clutch:intent sets the frame.\n' "$CLUTCH_FOCI"
+}
 # Outside git and outside an active plain clutch folder there is no tempo, so a new session (startup or clear) has no gear: the intent ask rides it, guessed when it can be.
 if [ "$CLUTCH_STATE" != 1 ]; then
   case "$INPUT" in
     *'"source":"startup"'* | *'"source": "startup"'* | *'"source":"clear"'* | *'"source": "clear"'*)
-      guess_ask || printf 'Intent for this session: %s? /clutch:intent sets the frame.\n' "$CLUTCH_FOCI" ;;
+      ask ;;
   esac
   exit 0
 fi
@@ -203,7 +240,10 @@ if [ "$FRESH" = 1 ]; then
 fi
 if [ "$ASK" = 1 ]; then
   # A past declaration in this folder names its focus first; otherwise today's plain ask.
-  guess_ask || printf 'Intent for this session: %s? /clutch:intent sets the frame.\n' "$CLUTCH_FOCI"
+  # A worker's build focus engages craft, written as the heartbeat's fan-out writes it.
+  ask
+  [ "$OW" = 1 ] && { [ "$CLUTCH_SDIR" != "$CLUTCH_DIR" ] || clutch_ensure_dir; } &&
+    { printf 'craft\n' > "$CLUTCH_SDIR/tempo"; } 2>/dev/null
 fi
 
 exit 0

@@ -10,7 +10,7 @@
 # real prelude.sh, so a historical anchor fails on a behavior assert, not on
 # the prelude guard.
 set -u
-unset CLUTCH_INVESTIGATE
+unset CLUTCH_INVESTIGATE ORCA_TERMINAL_HANDLE
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
