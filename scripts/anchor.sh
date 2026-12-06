@@ -31,7 +31,7 @@ guess_ask() {
 # heartbeat's prompt markers miss it. Every Orca pane has a handle; a worker's
 # is the terminal of a live, unfinished worker row in worker-list (a finished
 # task's or exited pane's row is the user's pane now; live workers read
-# terminalState retained). Untrusted env, so the handle's shape is checked
+# terminalState active or retained). Untrusted env, so the handle's shape is checked
 # first, the class spelled out (a range matches non-ASCII under UTF-8); orca
 # is killed after 3 s (no timeout(1) on macOS; a trapless 1 s loop, as
 # poll.sh ghq). Any doubt returns 1: today's ask.
