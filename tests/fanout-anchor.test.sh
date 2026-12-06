@@ -3,10 +3,10 @@
 # the dispatch preamble (the anchor's ask comes first), so the anchor itself
 # recognises the worker. Where it would ask, and only when CLUTCH_FANOUT is
 # not off, ORCA_TERMINAL_HANDLE is term_ plus letters, digits and hyphens,
-# and `orca orchestration worker-list --json` (bounded, rc 0) lists a worker
-# whose terminal is exactly that handle, it prints the dispatch's declared
-# line instead of the ask, writes the craft gear to the session's tempo and
-# appends the intents record line. Every other case (a user's own Orca pane,
+# and `orca orchestration worker-list --json` (bounded, rc 0) lists a live,
+# unfinished worker whose terminal is exactly that handle, it prints the dispatch's declared
+# line instead of the ask, writes the craft gear to the session's tempo with
+# a fanout-anchor marker beside it and appends the intents record line. Every other case (a user's own Orca pane,
 # no orca, a failing, garbled or hung orca, a malformed handle, FANOUT off,
 # a geared or continuing session) leaves the anchor's output byte-identical
 # and calls orca only where the ask would print. A stub orca stands in.
@@ -86,6 +86,18 @@ case $OUT in *'Intent for this session'*) fail "1 worker still asked" ;; esac
 [ "$(cat "$T/repo/.clutch/s/abcdef12/tempo" 2>/dev/null)" = craft ] || fail "1 session tempo is '$(cat "$T/repo/.clutch/s/abcdef12/tempo" 2>/dev/null)' (want craft)"
 [ "$(intents)" = "repo build" ] || fail "1 intents record is '$(intents)'"
 [ "$(calls)" = "orchestration worker-list --json" ] || fail "1 orca calls: $(calls)"
+# the anchor marks the gear it declared, so a dispatch's clutch-focus can replace it once
+[ "$(cat "$T/repo/.clutch/s/abcdef12/fanout-anchor" 2>/dev/null)" = build ] || fail "1 no fanout-anchor marker beside the tempo"
+
+# 1d. a live worker as Orca really lists it: ready, live, terminal retained
+fresh
+run "$T/repo" startup ORCA_TERMINAL_HANDLE="$H" STUB_OUT='{"ok":true,"result":{"workers":[{"dispatchId":"ctx_3","taskId":"task_3","state":"ready","outcome":"in_progress","liveness":"live","terminal":"'"$H"'","terminalState":"retained","host":"local"}]}}'
+[ "$(lastline "$OUT")" = "$DECL" ] || fail "1d live retained worker: $(lastline "$OUT")"
+
+# 1e. a reused terminal: an old finished row and a new starting row for the handle
+fresh
+run "$T/repo" startup ORCA_TERMINAL_HANDLE="$H" STUB_OUT='{"ok":true,"result":{"workers":[{"dispatchId":"ctx_4","state":"starting","terminal":"'"$H"'"},{"dispatchId":"ctx_5","state":"succeeded","liveness":"exited","terminal":"'"$H"'","terminalState":"released"}]}}'
+[ "$(lastline "$OUT")" = "$DECL" ] || fail "1e reused terminal: $(lastline "$OUT")"
 
 # 1b. clear asks like startup
 fresh
@@ -97,6 +109,7 @@ fresh
 run "$T/repo" startup ORCA_TERMINAL_HANDLE="$H" STUB_OUT="$(wl "$H")" CLUTCH_PER_SESSION=off
 [ "$(lastline "$OUT")" = "$DECL" ] || fail "1c per-session off: $(lastline "$OUT")"
 [ "$(cat "$T/repo/.clutch/tempo" 2>/dev/null)" = craft ] || fail "1c folder tempo is not craft"
+[ -f "$T/repo/.clutch/fanout-anchor" ] || fail "1c no folder-wide fanout-anchor marker"
 
 # 2. worker in a plain folder: the declared line and the record, no .clutch
 fresh
@@ -121,6 +134,7 @@ parity() {
   [ "$OUT" = "$P_B" ] || fail "$P_C output differs from today: $(lastline "$OUT")"
   [ -e "$T/repo/.clutch/s/abcdef12/tempo" ] && fail "$P_C wrote a tempo"
   [ -e "$T/home/.clutch/intents" ] && fail "$P_C wrote an intents record"
+  [ -e "$T/repo/.clutch/s/abcdef12/fanout-anchor" ] && fail "$P_C wrote a fanout-anchor marker"
   return 0
 }
 
@@ -129,6 +143,16 @@ parity() {
 parity 4 "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE="$H" STUB_OUT="$(wl "${H}0")"
 parity 4b "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE="$H" STUB_OUT="$(wl "${H%?}")"
 parity 4c "$T/plain" "$PBASE" ORCA_TERMINAL_HANDLE="$H" STUB_OUT='{"ok":true,"result":{"workers":[]}}'
+
+# 4d. the handle's worker row is finished or its pane gone: the user's pane now
+row() { printf '{"ok":true,"result":{"workers":[{"dispatchId":"ctx_6","taskId":"task_6",%s,"terminal":"%s"}]}}' "$1" "$H"; }
+parity 4d "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE="$H" STUB_OUT="$(row '"state":"succeeded","liveness":"exited","terminalState":"released"')"
+parity 4e "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE="$H" STUB_OUT="$(row '"state":"succeeded","outcome":"done","liveness":"live","terminalState":"retained"')"
+for ST in failed stopped abandoned stop_unknown; do
+  parity "4f $ST" "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE="$H" STUB_OUT="$(row '"state":"'"$ST"'","liveness":"live","terminalState":"retained"')"
+done
+parity 4g "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE="$H" STUB_OUT="$(row '"state":"ready","liveness":"exited","terminalState":"retained"')"
+parity 4h "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE="$H" STUB_OUT="$(row '"state":"ready","liveness":"live","terminalState":"released"')"
 
 # 5. orca absent, failing, garbled or hung
 fresh
@@ -148,6 +172,10 @@ term_b" 'TERM_abc'; do
   parity "6 '$BAD'" "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE="$BAD" STUB_OUT="$(wl "$BAD")"
   [ -z "$(calls)" ] || fail "6 '$BAD' called orca"
 done
+
+# 6b. a non-ASCII handle under a UTF-8 locale, where a range class can match it
+parity "6b term_aé" "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE='term_aé' LC_ALL=en_US.UTF-8 STUB_OUT="$(wl 'term_aé')"
+[ -z "$(calls)" ] || fail "6b non-ASCII handle called orca"
 
 # 7. CLUTCH_FANOUT=off: today's output, no call
 parity 7 "$T/repo" "$(fresh; run "$T/repo" startup CLUTCH_FANOUT=off; printf '%s' "$OUT")" ORCA_TERMINAL_HANDLE="$H" STUB_OUT="$(wl "$H")" CLUTCH_FANOUT=off
@@ -175,7 +203,10 @@ WORST='Intent for this session: looks like investigate again; say go, or pick bu
 
 # 10. docs say it
 grep -qF 'the anchor declares build in place of the question (a user'"'"'s own Orca pane is still asked)' "$HERE/../README.md" || fail "10 README sentence missing"
-grep -qF 'declares build at session start in place of the ask.' "$HERE/../skills/intent/SKILL.md" || fail "10 intent skill sentence missing"
+grep -qF 'declares build at session start in place of the ask, and a clutch-focus' "$HERE/../skills/intent/SKILL.md" || fail "10 intent skill sentence missing"
+grep -qF 'replaces that build once' "$HERE/../skills/intent/SKILL.md" || fail "10 intent skill override sentence missing"
+grep -qF 'the terminal of a live, unfinished worker' "$HERE/../README.md" || fail "10 README live-worker sentence missing"
+grep -qF 'first prompt replaces that build once' "$HERE/../README.md" || fail "10 README override sentence missing"
 
 [ "$FAILS" = 0 ] || { echo "fanout-anchor: $FAILS failure(s)"; exit 1; }
 echo "fanout-anchor: ok"

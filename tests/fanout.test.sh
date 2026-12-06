@@ -207,6 +207,32 @@ OUT=$(hb "$T/plain" "$(mk "$ORCA")"); RC=$?
 OUT=$(hb "$T/plain" "$(mk 'Fix the parser.')")
 [ -z "$OUT" ] || fail "11b normal prompt outside a repo printed: $OUT"
 
+# 13. the anchor declared build for an Orca worker (craft plus its marker):
+# the dispatch's clutch-focus replaces that gear once, and the marker goes
+SD="$T/repo/.clutch/s/abcdef12"
+anchored() { fresh; mkdir -p "$SD"; printf 'craft\n' > "$SD/tempo"; printf 'build\n' > "$SD/fanout-anchor"; }
+anchored
+OUT=$(hb "$T/repo" "$(mk "$(orca review)")")
+declared 13 "$T/repo" "$OUT" review espresso "$SD/tempo"
+[ -e "$SD/fanout-anchor" ] && fail "13 marker left after the override"
+# 13b. a build dispatch keeps craft, no second record, output as a geared session's
+fresh; mkdir -p "$SD"; printf 'craft\n' > "$SD/tempo"
+WANT=$(hb "$T/repo" "$(mk "$ORCA")")
+anchored
+OUT=$(hb "$T/repo" "$(mk "$ORCA")")
+[ "$OUT" = "$WANT" ] || fail "13b build dispatch changed output: $OUT"
+[ "$(cat "$SD/tempo")" = craft ] || fail "13b tempo is '$(cat "$SD/tempo")'"
+[ -e "$T/home/.clutch/intents" ] && fail "13b wrote a second intents record"
+[ -e "$SD/fanout-anchor" ] && fail "13b marker left"
+# 13c. any first prompt consumes the marker; a later clutch-focus never overrides
+anchored
+hb "$T/repo" "$(mk 'Fix the parser.')" >/dev/null
+[ -e "$SD/fanout-anchor" ] && fail "13c marker left after a plain prompt"
+OUT=$(hb "$T/repo" "$(mk 'clutch-focus: review')")
+[ "$(cat "$SD/tempo")" = craft ] || fail "13c later clutch-focus rewrote the gear"
+[ -e "$T/home/.clutch/intents" ] && fail "13c later clutch-focus wrote a record"
+case $(ctx "$OUT") in *'declared by the dispatch'*) fail "13c later clutch-focus declared" ;; esac
+
 # 12. docs say what the hook does: the heartbeat row's writes, no tempo
 # outside a clutch folder, the off switch, the anchored rule
 R="$HERE/../README.md"; S="$HERE/../skills/intent/SKILL.md"

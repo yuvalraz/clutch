@@ -124,11 +124,18 @@ if clutch_session_paths "$INPUT"; then
   touch -c "$CLUTCH_SDIR" 2>/dev/null || :
 fi
 
+# The anchor's fanout-anchor marker says it declared build for an Orca
+# worker; the first prompt consumes it, so a gear set later is never replaced.
+FANA=0
+[ -e "$CLUTCH_SDIR/fanout-anchor" ] && { FANA=1; rm -f "$CLUTCH_SDIR/fanout-anchor" 2>/dev/null || :; }
+
 # A fan-out session declares only when no gear is: the anchor's predicate,
 # the tempo reads as one of the five gear words. Then it writes the gear
-# the focus engages and records the intent, as /clutch:intent does.
+# the focus engages and records the intent, as /clutch:intent does. A gear
+# the anchor declared counts as none when the dispatch names another focus.
 if [ -n "$FANF" ]; then
   FANG=$(head -c 32 "$CLUTCH_SDIR/tempo" 2>/dev/null | tr -d '[:space:]') || FANG=""
+  [ "$FANA" = 1 ] && [ "$FANF" != build ] && FANG=""
   case "$FANG" in
     espresso | craft | ballmer | freefall | ferment) FANLINE="" ;;
     *)

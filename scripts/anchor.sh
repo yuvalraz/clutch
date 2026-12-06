@@ -29,13 +29,16 @@ guess_ask() {
 }
 # An Orca-dispatched worker: its first prompt comes after this ask, so the
 # heartbeat's prompt markers miss it. Every Orca pane has a handle; a worker's
-# is a worker's terminal in worker-list. Untrusted env, so the handle's shape
-# is checked first; orca is killed after 3 s (no timeout(1) on macOS; a
-# trapless 1 s loop, as poll.sh ghq). Any doubt returns 1: today's ask.
+# is the terminal of a live, unfinished worker row in worker-list (a finished
+# task's or exited pane's row is the user's pane now; live workers read
+# terminalState retained). Untrusted env, so the handle's shape is checked
+# first, the class spelled out (a range matches non-ASCII under UTF-8); orca
+# is killed after 3 s (no timeout(1) on macOS; a trapless 1 s loop, as
+# poll.sh ghq). Any doubt returns 1: today's ask.
 orca_worker() {
   [ "${CLUTCH_FANOUT:-}" != off ] || return 1
   case ${ORCA_TERMINAL_HANDLE:-} in term_*) ;; *) return 1 ;; esac
-  case ${ORCA_TERMINAL_HANDLE#term_} in '' | *[!A-Za-z0-9-]*) return 1 ;; esac
+  case ${ORCA_TERMINAL_HANDLE#term_} in '' | *[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-]*) return 1 ;; esac
   command -v orca >/dev/null 2>&1 || return 1
   OW_F=$(mktemp 2>/dev/null) || return 1
   orca orchestration worker-list --json </dev/null >"$OW_F" 2>/dev/null &
@@ -46,7 +49,9 @@ orca_worker() {
   OW_RC=$?
   kill "$OW_K" 2>/dev/null
   wait "$OW_K" 2>/dev/null
-  [ "$OW_RC" = 0 ] && grep -qF "\"terminal\":\"$ORCA_TERMINAL_HANDLE\"" "$OW_F" 2>/dev/null
+  # One row per line (the concise rows are flat objects); a row without a state counts as no worker.
+  [ "$OW_RC" = 0 ] && tr '{}' '\n\n' <"$OW_F" 2>/dev/null | grep -F "\"terminal\":\"$ORCA_TERMINAL_HANDLE\"" | grep -F '"state":"' |
+    grep -Ev '"state":"(succeeded|failed|stopped|abandoned|stop_unknown)"|"liveness":"exited"|"terminalState":"released"' | grep -q .
   OW_RC=$?
   rm -f "$OW_F" 2>/dev/null
   return "$OW_RC"
@@ -240,10 +245,11 @@ if [ "$FRESH" = 1 ]; then
 fi
 if [ "$ASK" = 1 ]; then
   # A past declaration in this folder names its focus first; otherwise today's plain ask.
-  # A worker's build focus engages craft, written as the heartbeat's fan-out writes it.
+  # A worker's build focus engages craft, written as the heartbeat's fan-out writes it,
+  # with a marker so the dispatch prompt's clutch-focus can replace that gear once.
   ask
   [ "$OW" = 1 ] && { [ "$CLUTCH_SDIR" != "$CLUTCH_DIR" ] || clutch_ensure_dir; } &&
-    { printf 'craft\n' > "$CLUTCH_SDIR/tempo"; } 2>/dev/null
+    { printf 'craft\n' > "$CLUTCH_SDIR/tempo" && printf 'build\n' > "$CLUTCH_SDIR/fanout-anchor"; } 2>/dev/null
 fi
 
 exit 0
