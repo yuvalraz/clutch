@@ -462,3 +462,5 @@ Review and build follow the owning workflow's budget and final-revision proof.
 Watch and beat hand verified external findings back to that workflow, including
 fix-in-place feedback. Standalone review keeps a bounded stop and cannot call
 substantive unreviewed changes reviewed. Claude and Codex packages share this policy.
+Codex documents cc10x admission outside the Clutch test runner and preserves
+cancellation status after verified zombie-only process-group cleanup on macOS.

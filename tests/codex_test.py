@@ -301,6 +301,47 @@ class CodexTest(unittest.TestCase):
             unrelated.terminate()
             unrelated.wait(timeout=5)
 
+    def test_cancellation_waits_for_delayed_child_cleanup(self):
+        pidfile = self.base / "owned-child-pid"
+        program = ("import os,pathlib,signal,sys,time\n"
+                   "def stop(*_):\n    time.sleep(0.3)\n    sys.exit(0)\n"
+                   "signal.signal(signal.SIGTERM,stop)\n"
+                   "pathlib.Path(" + repr(str(pidfile)) + ").write_text(str(os.getpid()))\n"
+                   "print('ready',flush=True)\ntime.sleep(30)\n")
+        # Only Darwin produces EPERM for this real zombie fixture.
+        tables = ("actual", "live", "unavailable", "malformed") if sys.platform == "darwin" else ("actual",)
+        for table in tables:
+            with self.subTest(process_table=table):
+                if table != "actual":
+                    ps = self.bin / "ps"
+                    if table == "unavailable":
+                        response = "raise SystemExit(1)\n"
+                    elif table == "malformed":
+                        response = "print('not a process table')\n"
+                    else:
+                        response = "print(Path(" + repr(str(pidfile)) + ").read_text() + ' S')\n"
+                    ps.write_text("#!" + sys.executable + "\nfrom pathlib import Path\n" +
+                                  response)
+                    ps.chmod(0o755)
+                process = subprocess.Popen([sys.executable, str(ADAPTER), "run", "--",
+                                            sys.executable, "-c", program],
+                                           cwd=self.repo, env=self.env, stdout=subprocess.PIPE,
+                                           stderr=subprocess.PIPE, text=True)
+                try:
+                    self.assertEqual(process.stdout.readline(), "ready\n")
+                    process.terminate()
+                    _stdout, stderr = process.communicate(timeout=5)
+                    expected = 128 + signal.SIGTERM if table == "actual" else 2
+                    self.assertEqual(process.returncode, expected, stderr)
+                    if table == "actual":
+                        self.assertEqual(stderr, "")
+                    else:
+                        self.assertIn("Clutch:", stderr)
+                finally:
+                    if process.poll() is None:
+                        process.kill()
+                        process.communicate(timeout=5)
+
     def test_runner_is_argv_preserving_and_current_session(self):
         program = "import os,sys; print(os.getcwd()); print(os.environ['CODEX_THREAD_ID']); print(repr(sys.argv[1:])); print('err',file=sys.stderr)"
         result = self.call("run", "--", sys.executable, "-c", program, "a b", "$(touch bad)", "; echo no")
@@ -445,6 +486,16 @@ class CodexTest(unittest.TestCase):
                     else:
                         self.assertIn("do not start a separate Clutch remediation loop", text)
                         self.assertIn("standalone review limits", text)
+
+    def test_heavy_admission_wraps_repeat_red_runner(self):
+        rendered = self.call("skill", "status")
+        self.assertEqual(rendered.returncode, 0, rendered.stderr)
+        for text in (rendered.stdout, (ROOT / "docs/codex.md").read_text()):
+            text = " ".join(text.split())
+            self.assertIn("heavy_check → Clutch run → test command", text)
+            self.assertIn("admission and configuration failures stay outside repeat-red feedback", text)
+            self.assertIn("agent-common/SKILL.md#test-process-discipline", text)
+            self.assertIn("Standalone Clutch keeps the direct runner above", text)
 
     def test_all_skills_render_and_generated_wrappers_are_current(self):
         result = self.call("generate", "--check")

@@ -80,12 +80,20 @@ does not itself spend a user-visible emission. Signals, cancellation and spawn
 failures are not green or repeated test failures. A missing/unsafe state skips
 feedback without turning a failing command into success.
 
+For cc10x heavy checks, compose `heavy_check → Clutch run → test command`:
+cc10x's `tools/heavy_check.py` wraps this runner, so admission and configuration
+failures stay outside repeat-red feedback while admitted tests still use it.
+Follow [cc10x's test-process guidance](https://github.com/yuvalraz/cc10x/blob/branded-cc10x/plugins/cc10x/skills/agent-common/SKILL.md#test-process-discipline)
+for admission and timeout mechanics. Standalone Clutch keeps the direct runner above.
+
 Positive exit codes 128 and above are ambiguous (shells commonly encode a
 signal as 128 plus its number), so they also leave red records unchanged.
 SIGINT/SIGTERM cancellation goes to the command's own process group, including
 ordinary descendants of an explicit shell. After a one-second cleanup grace,
 remaining group members are killed. The caller's process group is never
-signaled. Commands that deliberately detach into another process group are
+signaled. A macOS permission error is treated as completed cleanup only when
+the process table confirms no live member remains in that owned group; live
+or unverifiable groups remain errors. Commands that deliberately detach into another process group are
 outside this foreground runner's cancellation contract.
 
 Shell operators are not interpreted implicitly. When a shell expression is
