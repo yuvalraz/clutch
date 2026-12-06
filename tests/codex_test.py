@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
 import signal
 import shutil
 import subprocess
@@ -165,12 +166,59 @@ class CodexTest(unittest.TestCase):
         self.assertEqual(list(target.iterdir()), [])
         self.assertEqual((legacy / "session-state").read_text(), "emit sentinel\n")
 
+    def test_stateless_startup_and_shared_helpers_survive_excluded_or_unsafe_state(self):
+        brain = self.home / ".clutch"
+        brain.mkdir()
+        (brain / "worklog.md").write_text(f"{int(time.time())} fixture on: SHARED_CONTEXT_SENTINEL\n")
+        plain = self.base / "inactive plain"
+        plain.mkdir()
+        unsafe = self.base / "unsafe plain"
+        unsafe.mkdir()
+        target = self.base / "state target"
+        target.mkdir()
+        (target / "session-state").write_text("emit peer sentinel\n")
+        (unsafe / ".clutch").symlink_to(target, target_is_directory=True)
+        cases = [(self.home, self.env), (plain, self.env),
+                 (plain, dict(self.env, CLUTCH_PLAIN="off")), (unsafe, self.env)]
+        for cwd, env in cases:
+            with self.subTest(cwd=cwd.name, plain=env.get("CLUTCH_PLAIN")):
+                payload = dict(hook_event_name="SessionStart", session_id=SID,
+                               source="startup", cwd=str(cwd), transcript_path=None)
+                output = self.call("hook", "SessionStart", input=json.dumps(payload), cwd=cwd, env=env)
+                self.assertEqual(output.returncode, 0, output.stderr)
+                self.assertIn("# Clutch constitution", output.stdout)
+                self.assertIn("SHARED_CONTEXT_SENTINEL", output.stdout)
+                self.assertIn("Intent for this session:", output.stdout)
+                shared = self.call("helper", "worklog", cwd=cwd, env=env)
+                self.assertEqual(shared.returncode, 0, shared.stderr)
+                self.assertIn("SHARED_CONTEXT_SENTINEL", shared.stdout)
+                if cwd != plain or env.get("CLUTCH_PLAIN") == "off":
+                    self.assertNotEqual(self.call("helper", "tempo", "craft", cwd=cwd, env=env).returncode, 0)
+        self.assertFalse((plain / ".clutch").exists())
+        self.assertEqual({p.name for p in brain.iterdir()}, {"worklog.md"})
+        self.assertEqual({p.name for p in target.iterdir()}, {"session-state"})
+        self.assertEqual((target / "session-state").read_text(), "emit peer sentinel\n")
+
     def test_stop_does_not_require_unavailable_schedulers(self):
         self.hook("SessionStart", source="startup")
         output = self.hook("Stop", session_crons=[], stop_hook_active=False)
         self.assertNotIn("Cron", output.stdout)
         self.assertNotIn('"block"', output.stdout)
         self.assertIn("stop ", (self.state() / "session-state").read_text())
+
+    def test_unwritable_private_state_keeps_stateless_startup_context(self):
+        self.state().mkdir(parents=True)
+        lock = self.state() / ".lock"
+        lock.write_text("unchanged")
+        lock.chmod(0o400)
+        self.addCleanup(lock.chmod, 0o600)
+        if os.access(lock, os.W_OK):
+            self.skipTest("fixture needs an unprivileged user for mode enforcement")
+        output = self.hook("SessionStart", source="startup")
+        self.assertIn("# Clutch constitution", output.stdout)
+        self.assertIn("Intent for this session:", output.stdout)
+        self.assertEqual(lock.read_text(), "unchanged")
+        self.assertFalse((self.state() / "session-state").exists())
 
     def test_runner_repeat_failure_green_reset_and_dedupe(self):
         self.hook("SessionStart", source="startup")
@@ -203,6 +251,55 @@ class CodexTest(unittest.TestCase):
         self.assertEqual(failed.returncode, 127)
         self.assertEqual((self.state() / "session-state").read_bytes(), before)
         self.assertIn("clutch red-moment", self.runner().stderr)
+
+    def test_shell_normalized_signal_outcomes_do_not_change_red_records(self):
+        self.hook("SessionStart", source="startup")
+        self.runner()
+        before = (self.state() / "session-state").read_bytes()
+        for _ in range(2):
+            result = self.call("run", "--", "sh", "-c", 'pytest; r=$?; exit "$r"',
+                               env=dict(self.env, RUN_SIGNAL="yes"))
+            self.assertEqual(result.returncode, 128 + signal.SIGTERM)
+            self.assertNotIn("Clutch runner context:", result.stderr)
+            self.assertEqual((self.state() / "session-state").read_bytes(), before)
+        self.assertEqual(self.runner(RUN_EXIT="143").returncode, 143)
+        self.assertEqual((self.state() / "session-state").read_bytes(), before)
+
+    def test_cancellation_stops_owned_descendants_but_not_unrelated_processes(self):
+        self.hook("SessionStart", source="startup")
+        self.runner()
+        before = (self.state() / "session-state").read_bytes()
+        unrelated = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(20)"],
+                                     env=self.env, cwd=self.repo)
+        try:
+            for ignore_term in (False, True):
+                with self.subTest(ignore_term=ignore_term):
+                    marker = self.base / ("survived-" + str(ignore_term))
+                    child = self.base / "child.py"
+                    child.write_text("import pathlib,signal,time\n" +
+                                     ("signal.signal(signal.SIGTERM,signal.SIG_IGN)\n" if ignore_term else "") +
+                                     "print('ready',flush=True)\ntime.sleep(2)\n" +
+                                     "pathlib.Path(" + repr(str(marker)) + ").write_text('survived')\n")
+                    command = shlex.join([sys.executable, str(child)]) + "; exit 1"
+                    process = subprocess.Popen([sys.executable, str(ADAPTER), "run", "--", "sh", "-c", command],
+                                               cwd=self.repo, env=self.env, stdout=subprocess.PIPE,
+                                               stderr=subprocess.PIPE, text=True)
+                    try:
+                        self.assertEqual(process.stdout.readline(), "ready\n")
+                        process.terminate()
+                        _stdout, stderr = process.communicate(timeout=5)
+                        self.assertEqual(process.returncode, 128 + signal.SIGTERM)
+                        self.assertNotIn("Clutch runner context:", stderr)
+                        self.assertFalse(marker.exists(), "canceled descendant kept running")
+                        self.assertIsNone(unrelated.poll(), "cancellation reached an unrelated process")
+                        self.assertEqual((self.state() / "session-state").read_bytes(), before)
+                    finally:
+                        if process.poll() is None:
+                            process.kill()
+                            process.communicate(timeout=5)
+        finally:
+            unrelated.terminate()
+            unrelated.wait(timeout=5)
 
     def test_runner_is_argv_preserving_and_current_session(self):
         program = "import os,sys; print(os.getcwd()); print(os.environ['CODEX_THREAD_ID']); print(repr(sys.argv[1:])); print('err',file=sys.stderr)"

@@ -54,7 +54,7 @@ fi
 # CLUTCH_PLAIN=off turns this off.
 if [ "$CLUTCH_GIT" = 1 ]; then
   CLUTCH_STATE=1
-elif [ "${CLUTCH_PLAIN:-}" != off ]; then
+elif [ "${CLUTCH_HOST:-}" != codex ] && [ "${CLUTCH_PLAIN:-}" != off ]; then
   CP_D=$(pwd -P 2>/dev/null) || CP_D=""
   if [ -n "$CP_D" ] && [ "$CP_D" != / ] && [ ! "$CP_D" -ef "$HOME" ]; then
     if [ -f "$CP_D/.clutch/tempo" ]; then
@@ -74,7 +74,10 @@ if [ "${CLUTCH_HOST:-}" = codex ]; then
   [ -n "${CLUTCH_CODEX_STATE_DIR:-}" ] && [ -n "${CLUTCH_CODEX_ROOT:-}" ] || return 1
   ROOT=$CLUTCH_CODEX_ROOT
   CLUTCH_DIR="$ROOT/.clutch"
-  CLUTCH_STATE=1
+  # Shared startup/worklog helpers remain usable without private session state.
+  # Only the dispatcher can opt a validated active state invocation into writes.
+  CLUTCH_STATE=0
+  [ "${CLUTCH_CODEX_STATE_ACTIVE:-}" != 1 ] || CLUTCH_STATE=1
 fi
 
 # The cross-session worklog is global, so it is set inside a repo or not.

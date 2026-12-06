@@ -80,10 +80,18 @@ does not itself spend a user-visible emission. Signals, cancellation and spawn
 failures are not green or repeated test failures. A missing/unsafe state skips
 feedback without turning a failing command into success.
 
+Positive exit codes 128 and above are ambiguous (shells commonly encode a
+signal as 128 plus its number), so they also leave red records unchanged.
+SIGINT/SIGTERM cancellation goes to the command's own process group, including
+ordinary descendants of an explicit shell. After a one-second cleanup grace,
+remaining group members are killed. The caller's process group is never
+signaled. Commands that deliberately detach into another process group are
+outside this foreground runner's cancellation contract.
+
 Shell operators are not interpreted implicitly. When a shell expression is
 actually intended and authorized, pass a shell explicitly, such as
 `run -- sh -c 'pytest && make check'`. Existing expected-failure exclusions and
-runner classification still apply. This helper creates no detached job and
+runner classification still apply. This helper runs in the foreground and
 does not grant command permissions beyond the caller's session.
 
 Every helper and runner resolves the current `CODEX_THREAD_ID` on invocation.
@@ -124,7 +132,11 @@ symlinked session entries disable session writes rather than redirecting them.
 In a plain folder, declaring tempo/focus creates that session's state. Automatic
 hooks stay passive until the folder has active Clutch state. The filesystem root
 and home directory are not plain-folder substrates. `CLUTCH_PLAIN=off` retains
-the existing opt-out. Codex always isolates sessions even when Claude's legacy
+the existing opt-out. These exclusions, an inactive folder, or unsafe/unwritable
+private state do not suppress the constitution, shared worklog, or startup
+intent context. Shared helpers such as `helper worklog` also remain available;
+they neither create private state nor choose a Claude/peer fallback.
+Codex always isolates sessions even when Claude's legacy
 `CLUTCH_PER_SESSION=off` or `CLUTCH_WATCH=off` switches are set.
 
 ## Host differences

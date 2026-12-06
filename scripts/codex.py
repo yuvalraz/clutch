@@ -49,14 +49,14 @@ class Session:
         git_root = git_output("rev-parse", "--show-toplevel")
         self.git = bool(git_root)
         self.root = Path(git_root).resolve() if git_root else Path.cwd().resolve()
-        if not self.git and (os.environ.get("CLUTCH_PLAIN") == "off" or
-                             self.root in (Path("/"), Path.home().resolve())):
-            raise Unavailable("this folder is not a Clutch state substrate")
+        self.substrate = self.git or (os.environ.get("CLUTCH_PLAIN") != "off" and
+                                     self.root not in (Path("/"), Path.home().resolve()))
         self.pool = self.root / ".clutch"
         self.directory = self.pool / "codex" / self.key
-        self.validate()
 
     def validate(self):
+        if not self.substrate:
+            raise Unavailable("this folder is not a Clutch state substrate")
         for path in (self.pool, self.pool / "codex", self.directory):
             if path.is_symlink() or (path.exists() and not path.is_dir()):
                 raise Unavailable("unsafe Clutch state directory: " + str(path))
@@ -66,12 +66,16 @@ class Session:
                     raise Unavailable("unsafe Clutch session entry: " + str(path))
 
     def active(self):
-        if self.git or self.directory.is_dir():
-            return True
-        if (self.pool / "tempo").is_file():
-            return True
-        legacy = self.pool / "session-state"
-        return legacy.is_file() and legacy.read_bytes()[:6] == b"start "
+        try:
+            self.validate()
+            if self.git or self.directory.is_dir():
+                return True
+            if (self.pool / "tempo").is_file():
+                return True
+            legacy = self.pool / "session-state"
+            return legacy.is_file() and legacy.read_bytes()[:6] == b"start "
+        except (Unavailable, OSError):
+            return False
 
     def prepare(self):
         self.validate()
@@ -89,10 +93,11 @@ class Session:
                     with path.open("a") as stream:
                         stream.write(("\n" if text and not text.endswith("\n") else "") + ".clutch/\n")
 
-    def env(self):
+    def env(self, state=False):
         env = clean_environment()
         env.update(CLUTCH_HOST="codex", CLUTCH_CODEX_STATE_DIR=str(self.directory),
                    CLUTCH_CODEX_ROOT=str(self.root), CLUTCH_CODEX_KEY=self.key,
+                   CLUTCH_CODEX_STATE_ACTIVE="1" if state else "0",
                    CLUTCH_TITLE="off", CLAUDE_PLUGIN_ROOT=str(PLUGIN))
         return env
 
@@ -109,11 +114,11 @@ class Session:
         return dict(session_id=self.key, hook_event_name=event, **fields)
 
 
-def shell_script(script, session=None, payload=None, args=(), capture=True):
+def shell_script(script, session=None, payload=None, args=(), capture=True, state=True):
     return subprocess.run(["sh", str(SCRIPTS / script), *args],
                           input=json.dumps(payload) if payload is not None else None,
                           text=True, capture_output=capture,
-                          env=session.env() if session else clean_environment(),
+                          env=session.env(state=state) if session else clean_environment(),
                           timeout=8, check=False)
 
 
@@ -137,6 +142,14 @@ def host_context(session=None):
 def adapt_constitution(text):
     return text.replace('append "emit model <epoch seconds>" to .clutch/session-state',
                         'run `python3 ' + shlex.quote(str(SCRIPTS / "codex.py")) + ' helper emit`')
+
+
+def stateless_anchor(session, fields):
+    # The shared anchor emits constitution/worklog/intent before its state gate.
+    result = shell_script("anchor.sh", session, session.payload("SessionStart", **fields), state=False)
+    if result.returncode == 0:
+        print(adapt_constitution(result.stdout.rstrip()) + "\n\n" + host_context() +
+              "\nPrivate session state is inactive or unavailable; shared context remains available.")
 
 
 def hook(event):
@@ -171,10 +184,6 @@ def hook(event):
     cwd = data.get("cwd")
     if not isinstance(cwd, str) or Path(cwd).resolve() != Path.cwd().resolve():
         return 0
-    if not session.active():
-        if event == "SessionStart":
-            print(adapt_constitution((PLUGIN / "rules/constitution.md").read_text()) + "\n" + host_context())
-        return 0
     fields = {}
     if event == "SessionStart":
         source = data.get("source")
@@ -189,8 +198,17 @@ def hook(event):
     elif event == "Stop":
         fields["stop_hook_active"] = data.get("stop_hook_active") is True
         # No session_crons: do not trigger Claude's unavailable scheduling gates.
-    with session.locked():
-        result = shell_script(HOOKS[event], session, session.payload(event, **fields))
+    if not session.active():
+        if event == "SessionStart":
+            stateless_anchor(session, fields)
+        return 0
+    try:
+        with session.locked():
+            result = shell_script(HOOKS[event], session, session.payload(event, **fields))
+    except (Unavailable, OSError, subprocess.SubprocessError):
+        if event == "SessionStart":
+            stateless_anchor(session, fields)
+        return 0
     if result.returncode:
         return 0
     if event == "SessionStart":
@@ -218,6 +236,7 @@ def state_operation(session, operation, args):
     if operation == "identity":
         print(json.dumps({"host": "codex", "tag": session.tag, "state_dir": str(path), "root": str(session.root)}))
         return 0
+    session.validate()
     if operation == "tempo" and not args:
         marker = path / "tempo"
         if not marker.is_file():
@@ -271,6 +290,7 @@ def helper(operation, args, session_id=None):
     if operation == "status":
         if args:
             raise Unavailable("status takes no arguments")
+        session.validate()
         return shell_script("status.sh", session, capture=False).returncode
     functions = {
         "worklog": "clutch_worklog_window", "open-loops": "clutch_open_loops",
@@ -332,25 +352,59 @@ def runner(argv, session_id=None):
         raise Unavailable("run needs executable argv after --")
     try:
         session = Session(session_id)
+        session.validate()
     except (Unavailable, OSError, subprocess.SubprocessError) as error:
         session = None
         print("Clutch feedback unavailable: " + str(error), file=sys.stderr)
-    try:
-        process = subprocess.Popen(argv, shell=False)
-    except FileNotFoundError as error:
-        print(str(error), file=sys.stderr)
-        return 127
-    except OSError as error:
-        print(str(error), file=sys.stderr)
-        return 126
     interrupted = []
+    process = None
+
+    def signal_group(signum):
+        # start_new_session makes the child's PID its own process-group ID.
+        # Never signal the wrapper's inherited group or the caller's group.
+        try:
+            os.killpg(process.pid, signum)
+        except ProcessLookupError:
+            pass
+
     def forward(signum, _frame):
         interrupted.append(signum)
-        if process.poll() is None:
-            process.send_signal(signum)
+        if process is not None:
+            signal_group(signum)
+
     previous = {sig: signal.signal(sig, forward) for sig in (signal.SIGINT, signal.SIGTERM)}
     try:
-        code = process.wait()
+        if interrupted:
+            return 128 + interrupted[0]
+        try:
+            process = subprocess.Popen(argv, shell=False, start_new_session=True)
+        except FileNotFoundError as error:
+            print(str(error), file=sys.stderr)
+            return 127
+        except OSError as error:
+            print(str(error), file=sys.stderr)
+            return 126
+        if interrupted:
+            signal_group(interrupted[0])
+        while not interrupted:
+            try:
+                code = process.wait(timeout=0.1)
+                break
+            except subprocess.TimeoutExpired:
+                continue
+        if interrupted:
+            # Give the owned group a bounded opportunity to clean up, even if
+            # the direct shell exits first. Then stop remaining group members.
+            deadline = time.monotonic() + 1
+            while time.monotonic() < deadline:
+                try:
+                    os.killpg(process.pid, 0)
+                except ProcessLookupError:
+                    break
+                time.sleep(0.02)
+            signal_group(signal.SIGKILL)
+            process.wait()
+            return 128 + interrupted[0]
     finally:
         for sig, handler in previous.items():
             signal.signal(sig, handler)
@@ -358,6 +412,10 @@ def runner(argv, session_id=None):
         return 128 + interrupted[0]
     if code < 0:
         return 128 - code
+    # Shells commonly normalize a signal as 128+signal. These positive codes
+    # are ambiguous, so neither count nor clear a test-failure record.
+    if code >= 128:
+        return code
     if session and session.git:
         try:
             event = "PostToolUse" if code == 0 else "PostToolUseFailure"
