@@ -138,7 +138,7 @@ fi
 # within 7 days loses its known files, then rmdir, which keeps a folder that
 # holds anything else. Silent.
 # shortcut: a 7-day bound and one find; a session with no prompt for 7 days loses its folder and runs folder-wide until its next boundary.
-if [ "$PS_SRC" = startup ] && [ "$CLUTCH_SDIR" != "$CLUTCH_DIR" ] && [ ! -L "$CLUTCH_DIR/s" ]; then
+if [ "${CLUTCH_HOST:-}" != codex ] && [ "$PS_SRC" = startup ] && [ "$CLUTCH_SDIR" != "$CLUTCH_DIR" ] && [ ! -L "$CLUTCH_DIR/s" ]; then
   PS_LIVE=$(find "$CLUTCH_DIR/s" -mindepth 1 -maxdepth 2 -mtime -7 2>/dev/null)
   for PS_D in "$CLUTCH_DIR"/s/*; do
     [ "$PS_D" != "$CLUTCH_SDIR" ] && [ ! -L "$PS_D" ] && [ -d "$PS_D" ] || continue
@@ -161,8 +161,10 @@ if [ "$CLUTCH_GIT" = 1 ]; then
   # The breadcrumb's last field is the most-recently-modified path (written by
   # stop.sh). When present it turns the generic resume line into a specific one.
   RECENT_PATH=""
-  if [ -f "$CLUTCH_DIR/breadcrumb" ]; then
-    BC=$(cat "$CLUTCH_DIR/breadcrumb" 2>/dev/null)
+  THREAD_DIR=$CLUTCH_DIR
+  [ "${CLUTCH_HOST:-}" != codex ] || THREAD_DIR=$CLUTCH_SDIR
+  if [ -f "$THREAD_DIR/breadcrumb" ]; then
+    BC=$(cat "$THREAD_DIR/breadcrumb" 2>/dev/null)
     [ -n "$BC" ] && printf 'Thread: %s\n' "$BC"
     case "$BC" in
       *"most recent: "*) RECENT_PATH=${BC##*most recent: } ;;

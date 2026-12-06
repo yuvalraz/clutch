@@ -13,7 +13,10 @@ else
   echo "  constitution: not found beside this script; reinstall is the one fix"
 fi
 
-if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+STATUS_GIT=0
+git rev-parse --is-inside-work-tree >/dev/null 2>&1 && STATUS_GIT=1
+if [ "$STATUS_GIT" = 1 ] || { [ "${CLUTCH_HOST:-}" = codex ] && [ -n "${CLUTCH_CODEX_ROOT:-}" ]; }; then
+  if [ "$STATUS_GIT" = 1 ]; then
   ROOT=$(git rev-parse --show-toplevel 2>/dev/null)
   echo "  git substrate: present ($ROOT)"
 
@@ -24,11 +27,25 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   else
     echo "  exclude: not written yet; the first hook write adds it"
   fi
+  else
+    ROOT=$CLUTCH_CODEX_ROOT
+    echo "  plain-folder substrate: present ($ROOT)"
+  fi
 
   C="$ROOT/.clutch"
   # SD: the folder holding the session state judged below; .clutch itself
   # unless a valid tag names this session's own real folder.
   SD=$C
+  if [ "${CLUTCH_HOST:-}" = codex ]; then
+    # Only scripts/codex.py supplies this validated current-session path.
+    # Missing state stays missing; never fall back to a Claude/peer session.
+    SD=${CLUTCH_CODEX_STATE_DIR:-}
+    if [ -z "$SD" ]; then
+      echo "  Codex session state: unavailable; no fallback selected"
+      exit 0
+    fi
+    echo "  Codex session state: $SD"
+  else
   case ${1:-} in
     @?*)
       ST8=${1#@}
@@ -40,9 +57,12 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
       esac
       ;;
   esac
+  fi
   if [ -d "$C" ] && { [ ! -x "$C" ] || [ ! -r "$C" ]; }; then
     # [ -f ] is false for every file in a dir it cannot search; stay quiet.
     echo "  stop hook: .clutch present but not readable"
+  elif [ "${CLUTCH_HOST:-}" = codex ] && [ ! -e "$SD" ]; then
+    echo "  stop hook: no state for this Codex session yet"
   elif [ -d "$C" ]; then
     S="$SD/session-state"
     if [ -f "$S" ]; then
@@ -83,8 +103,10 @@ if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     else
       echo "  sprint: none active"
     fi
-    if [ -f "$C/breadcrumb" ]; then
-      echo "  thread: $(head -n 1 "$C/breadcrumb" 2>/dev/null)"
+    THREAD_DIR=$C
+    [ "${CLUTCH_HOST:-}" != codex ] || THREAD_DIR=$SD
+    if [ -f "$THREAD_DIR/breadcrumb" ]; then
+      echo "  thread: $(head -n 1 "$THREAD_DIR/breadcrumb" 2>/dev/null)"
     else
       echo "  thread: no breadcrumb yet"
     fi

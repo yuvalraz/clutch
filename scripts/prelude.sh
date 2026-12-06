@@ -67,6 +67,16 @@ elif [ "${CLUTCH_PLAIN:-}" != off ]; then
   fi
 fi
 
+# The Codex adapter validates and supplies a full-identity session directory.
+# It never selects a Claude folder, even if per-session/watch is disabled.
+# Helpers receive these variables on each invocation, not from a prior hook.
+if [ "${CLUTCH_HOST:-}" = codex ]; then
+  [ -n "${CLUTCH_CODEX_STATE_DIR:-}" ] && [ -n "${CLUTCH_CODEX_ROOT:-}" ] || return 1
+  ROOT=$CLUTCH_CODEX_ROOT
+  CLUTCH_DIR="$ROOT/.clutch"
+  CLUTCH_STATE=1
+fi
+
 # The cross-session worklog is global, so it is set inside a repo or not.
 CLUTCH_WORKLOG="$HOME/.clutch/worklog.md"
 
@@ -431,6 +441,12 @@ clutch_guess_intent() {
 # anything. The tag is read from the line holding the first "session_id"
 # key, cut there by awk, so a long field before the key stays linear.
 clutch_session_paths() {
+  if [ "${CLUTCH_HOST:-}" = codex ]; then
+    CLUTCH_TAG8=$(printf '%.8s' "$CLUTCH_CODEX_KEY")
+    CLUTCH_SDIR=$CLUTCH_CODEX_STATE_DIR
+    CLUTCH_SREL=".clutch/codex/$CLUTCH_CODEX_KEY/"
+    return 0
+  fi
   CLUTCH_TAG8=""
   CLUTCH_SDIR=$CLUTCH_DIR
   CLUTCH_SREL=.clutch/
