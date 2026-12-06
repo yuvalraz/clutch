@@ -172,7 +172,7 @@ Typed bare, `/clutch:intent` asks the question as a pick list with the guess fir
 **Build.** A maker session in the craft gear (explore, then commit). The catch
 commands are at hand: one smallest move, a sprint, an igniter, a triage, a
 retrace.
-It reads lean (ranged reads, no re-reads, a failing output read in full) and ends review after one REVISE round, with leftovers drafted as a ticket and fix-in-place reviewers fixed in the PR.
+It reads lean (ranged reads, no re-reads, a failing output read in full). When cc10x governs the build, its review budget and final-revision proof apply, including fix-in-place feedback. Standalone review gets one REVISE round and at most five review-agent runs, with a final review reserved. Required unresolved defects or missing final proof keep the PR blocked; only optional leftovers can become a ticket.
 UI built from a prototype is matched state by state: styles measured frame first, then the hover, click, tooltip, focus and linked-control matrix.
 
 **Ideate.** `/clutch:ideate` puts the whole session in divergent mode: it loads
@@ -453,3 +453,16 @@ with clutch and a numbered plan without it is the whole point, measured.
 
 Built in public, with AI assistance. It runs in my own development sessions, so
 if it breaks, I am the first it bites. That is the warranty.
+
+## Changes
+
+### 2.23.2
+
+Review and build follow the owning workflow's budget and final-revision proof.
+Watch and beat hand verified external findings back to that workflow, including
+fix-in-place feedback. Standalone review keeps a bounded stop and cannot call
+substantive unreviewed changes reviewed. Claude and Codex packages share this policy.
+Codex documents cc10x admission outside the Clutch test runner and preserves
+cancellation status after verified zombie-only process-group cleanup on macOS.
+The runner also cleans ordinary background descendants after success, failure
+or a child signal, before returning the command's status.

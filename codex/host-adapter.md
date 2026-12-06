@@ -35,6 +35,11 @@ Host rules apply before the shared procedure:
   It executes argv directly and preserves the real return code. Ordinary shell
   commands receive no automatic repeat-red detection; no output-text parsing
   or failure-count claim substitutes for the runner.
+  For cc10x heavy checks, compose `heavy_check → Clutch run → test command`:
+  cc10x's `tools/heavy_check.py` wraps this runner, so admission and configuration
+  failures stay outside repeat-red feedback while admitted tests still use it.
+  Follow [cc10x's test-process guidance](https://github.com/yuvalraz/cc10x/blob/branded-cc10x/plugins/cc10x/skills/agent-common/SKILL.md#test-process-discipline).
+  Standalone Clutch keeps the direct runner above.
 - Codex's hot-action hook denies the matched command. It cannot reproduce
   Claude's one-keypress ask. A user who decides to proceed can manually disable
   that specific Clutch hook in `/hooks`, authorize and retry the intended action,

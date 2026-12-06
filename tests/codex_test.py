@@ -301,6 +301,100 @@ class CodexTest(unittest.TestCase):
             unrelated.terminate()
             unrelated.wait(timeout=5)
 
+    def test_completed_command_stops_owned_descendants(self):
+        prefix = [sys.executable, str(ADAPTER), "run", "--"]
+        heavy = os.environ.get("CLUTCH_TEST_HEAVY_CHECK")
+        if heavy:
+            prefix = [sys.executable, heavy, "--timeout", "10", "--"] + prefix
+        unrelated = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(90)"],
+                                     cwd=self.repo, env=self.env)
+        try:
+            for code in (0, 7, 128 + signal.SIGTERM):
+                with self.subTest(exit_code=code, heavy=bool(heavy)):
+                    heartbeat = self.base / ("heartbeat-" + str(code))
+                    pidfile = self.base / ("owned-pid-" + str(code))
+                    child = ("import pathlib,signal,time\n"
+                             "signal.signal(signal.SIGTERM,signal.SIG_IGN)\n"
+                             "while True:\n"
+                             "    with pathlib.Path(" + repr(str(heartbeat)) + ").open('a') as f: f.write('beat\\n')\n"
+                             "    time.sleep(0.03)\n")
+                    program = ("import os,pathlib,signal,subprocess,sys,time\n"
+                               "p=subprocess.Popen([sys.executable,'-c'," + repr(child) + "],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n"
+                               "pathlib.Path(" + repr(str(pidfile)) + ").write_text(str(p.pid))\n"
+                               "deadline=time.monotonic()+5\n"
+                               "while not pathlib.Path(" + repr(str(heartbeat)) + ").exists():\n"
+                               "    assert time.monotonic()<deadline, 'child never became ready'\n"
+                               "    time.sleep(0.01)\n" +
+                               ("os.kill(os.getpid(),signal.SIGTERM)\n" if code >= 128 else
+                                "sys.exit(" + str(code) + ")\n"))
+                    try:
+                        result = subprocess.run(prefix + [sys.executable, "-c", program],
+                                                cwd=self.repo, env=dict(self.env, CC10X_HEAVY_DIR=str(self.base / "locks")),
+                                                capture_output=True, text=True, timeout=15)
+                        pid = int(pidfile.read_text())
+                        self.assertEqual(result.returncode, code, result.stderr)
+                        before = heartbeat.read_text()
+                        self.assertTrue(before, "owned child never ran")
+                        time.sleep(0.15)
+                        self.assertEqual(heartbeat.read_text(), before, "owned descendant kept running after command exit")
+                        state = subprocess.run(["ps", "-p", str(pid), "-o", "stat="],
+                                               capture_output=True, text=True, timeout=2)
+                        self.assertIn(state.returncode, (0, 1), state.stderr)
+                        self.assertEqual(state.stderr, "")
+                        self.assertTrue(not state.stdout.strip() or state.stdout.strip().startswith("Z"),
+                                        "owned descendant is still live: " + state.stdout)
+                        self.assertIsNone(unrelated.poll(), "cleanup reached an unrelated process")
+                    finally:
+                        if pidfile.exists():
+                            try:
+                                os.kill(int(pidfile.read_text()), signal.SIGKILL)
+                            except (ProcessLookupError, PermissionError):
+                                pass
+        finally:
+            unrelated.terminate()
+            unrelated.wait(timeout=5)
+
+    def test_cancellation_waits_for_delayed_child_cleanup(self):
+        pidfile = self.base / "owned-child-pid"
+        program = ("import os,pathlib,signal,sys,time\n"
+                   "def stop(*_):\n    time.sleep(0.3)\n    sys.exit(0)\n"
+                   "signal.signal(signal.SIGTERM,stop)\n"
+                   "pathlib.Path(" + repr(str(pidfile)) + ").write_text(str(os.getpid()))\n"
+                   "print('ready',flush=True)\ntime.sleep(30)\n")
+        # Only Darwin produces EPERM for this real zombie fixture.
+        tables = ("actual", "live", "unavailable", "malformed") if sys.platform == "darwin" else ("actual",)
+        for table in tables:
+            with self.subTest(process_table=table):
+                if table != "actual":
+                    ps = self.bin / "ps"
+                    if table == "unavailable":
+                        response = "raise SystemExit(1)\n"
+                    elif table == "malformed":
+                        response = "print('not a process table')\n"
+                    else:
+                        response = "print(Path(" + repr(str(pidfile)) + ").read_text() + ' S')\n"
+                    ps.write_text("#!" + sys.executable + "\nfrom pathlib import Path\n" +
+                                  response)
+                    ps.chmod(0o755)
+                process = subprocess.Popen([sys.executable, str(ADAPTER), "run", "--",
+                                            sys.executable, "-c", program],
+                                           cwd=self.repo, env=self.env, stdout=subprocess.PIPE,
+                                           stderr=subprocess.PIPE, text=True)
+                try:
+                    self.assertEqual(process.stdout.readline(), "ready\n")
+                    process.terminate()
+                    _stdout, stderr = process.communicate(timeout=5)
+                    expected = 128 + signal.SIGTERM if table == "actual" else 2
+                    self.assertEqual(process.returncode, expected, stderr)
+                    if table == "actual":
+                        self.assertEqual(stderr, "")
+                    else:
+                        self.assertIn("Clutch:", stderr)
+                finally:
+                    if process.poll() is None:
+                        process.kill()
+                        process.communicate(timeout=5)
+
     def test_runner_is_argv_preserving_and_current_session(self):
         program = "import os,sys; print(os.getcwd()); print(os.environ['CODEX_THREAD_ID']); print(repr(sys.argv[1:])); print('err',file=sys.stderr)"
         result = self.call("run", "--", sys.executable, "-c", program, "a b", "$(touch bad)", "; echo no")
@@ -422,6 +516,39 @@ class CodexTest(unittest.TestCase):
                            tool_response="Process exited with code 0")
         self.assertEqual(result.stdout, "")
         self.assertFalse((self.repo / ".clutch").exists())
+
+    def test_review_feedback_keeps_workflow_ownership_in_both_hosts(self):
+        for name in ("intent", "review", "watch", "beat"):
+            with self.subTest(skill=name):
+                rendered = self.call("skill", name)
+                self.assertEqual(rendered.returncode, 0, rendered.stderr)
+                source = (ROOT / "skills" / name / "SKILL.md").read_text()
+                for text in (source, rendered.stdout):
+                    text = " ".join(text.split())
+                    self.assertIn("When cc10x governs, its budget and final-revision proof apply", text)
+                    self.assertIn("including fix-in-place feedback", text)
+                    self.assertIn("Check external findings against current code and batch verified defects", text)
+                    if name in ("intent", "review"):
+                        self.assertIn("Clutch adds no separate cap or exception", text)
+                        self.assertIn("Without a governing workflow", text)
+                        self.assertIn("Reserve the final run for the final revision", text)
+                        self.assertIn("substantive unreviewed changes cannot be called reviewed", text)
+                        self.assertIn("Required unresolved defects keep the PR blocked", text)
+                        self.assertIn("fix-in-place does not bypass the budget", text)
+                        self.assertNotIn("outside the round and the cap", text)
+                    else:
+                        self.assertIn("do not start a separate Clutch remediation loop", text)
+                        self.assertIn("standalone review limits", text)
+
+    def test_heavy_admission_wraps_repeat_red_runner(self):
+        rendered = self.call("skill", "status")
+        self.assertEqual(rendered.returncode, 0, rendered.stderr)
+        for text in (rendered.stdout, (ROOT / "docs/codex.md").read_text()):
+            text = " ".join(text.split())
+            self.assertIn("heavy_check → Clutch run → test command", text)
+            self.assertIn("admission and configuration failures stay outside repeat-red feedback", text)
+            self.assertIn("agent-common/SKILL.md#test-process-discipline", text)
+            self.assertIn("Standalone Clutch keeps the direct runner above", text)
 
     def test_all_skills_render_and_generated_wrappers_are_current(self):
         result = self.call("generate", "--check")

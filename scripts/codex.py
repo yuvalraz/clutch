@@ -365,7 +365,18 @@ def runner(argv, session_id=None):
         try:
             os.killpg(process.pid, signum)
         except ProcessLookupError:
-            pass
+            return False
+        except PermissionError:
+            # macOS denies signals to zombie-only groups; prove no live member remains.
+            listing = subprocess.run(["ps", "-axo", "pgid=,stat="], check=True,
+                                     capture_output=True, text=True, timeout=1)
+            states = [state for group, state in
+                      (line.split() for line in listing.stdout.splitlines())
+                      if int(group) == process.pid]
+            if any(not state.startswith("Z") for state in states):
+                raise
+            return False
+        return True
 
     def forward(signum, _frame):
         interrupted.append(signum)
@@ -397,17 +408,18 @@ def runner(argv, session_id=None):
             # the direct shell exits first. Then stop remaining group members.
             deadline = time.monotonic() + 1
             while time.monotonic() < deadline:
-                try:
-                    os.killpg(process.pid, 0)
-                except ProcessLookupError:
+                if not signal_group(0):
                     break
                 time.sleep(0.02)
-            signal_group(signal.SIGKILL)
-            process.wait()
             return 128 + interrupted[0]
     finally:
-        for sig, handler in previous.items():
-            signal.signal(sig, handler)
+        try:
+            if process is not None:
+                signal_group(signal.SIGKILL)
+                process.wait()
+        finally:
+            for sig, handler in previous.items():
+                signal.signal(sig, handler)
     if interrupted:
         return 128 + interrupted[0]
     if code < 0:
