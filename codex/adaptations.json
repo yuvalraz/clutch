@@ -1,6 +1,6 @@
 {
   "beat": {
-    "sha256": "ac876a70985edd776b64b3faae087df7305fe0a1b005e43a84895f82779d60f8",
+    "sha256": "a164a2d9e908e5362998b1506bbb604d0fbd28e5572739162ac54e22c48e95c7",
     "replacements": [
       {
         "old": "sh -c '. \"${CLAUDE_PLUGIN_ROOT}/scripts/prelude.sh\" && clutch_ops_record \"@<tag>\"'\n",
@@ -60,7 +60,7 @@
     "replacements": []
   },
   "intent": {
-    "sha256": "802a1569d9371ce71254644290bbb9120fa05483176c7ae846b4c4452a07dc63",
+    "sha256": "d06355422638ba14b3689938401a8ccc5de9a536eb04749e6c696ecb0aa1fff4",
     "replacements": [
       {
         "old": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { [ \"${CLUTCH_PLAIN:-}\" != off ] && ROOT=$(pwd -P) && [ \"$ROOT\" != / ] && [ ! \"$ROOT\" -ef \"$HOME\" ]; } || exit 0\nmkdir -p \"$ROOT/.clutch\" 2>/dev/null || exit 0\nT='@<tag>'; F=\"$ROOT/.clutch/tempo\"; case $T in '' | @ | *[./]*) ;; *) [ \"${CLUTCH_PER_SESSION:-}\" = off ] || [ \"${CLUTCH_WATCH:-}\" = off ] || [ -L \"$ROOT/.clutch/s\" ] || [ -L \"$ROOT/.clutch/s/${T#@}\" ] || [ ! -d \"$ROOT/.clutch/s/${T#@}\" ] || F=\"$ROOT/.clutch/s/${T#@}/tempo\" ;; esac\n{ printf '%s\\n' \"craft\" > \"$F\"; } 2>/dev/null || exit 0\n",
@@ -158,7 +158,7 @@
     "replacements": []
   },
   "review": {
-    "sha256": "f7c466e8b4773e847fe2f99077b778ac317eaf3895f113fdb6cc4a7b2f6732b2",
+    "sha256": "d251feb86709ef2ac4fdfd891b99850979b346d8b9e5ebeb650f315014f7357c",
     "replacements": [
       {
         "old": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { [ \"${CLUTCH_PLAIN:-}\" != off ] && ROOT=$(pwd -P) && [ \"$ROOT\" != / ] && [ ! \"$ROOT\" -ef \"$HOME\" ]; } || exit 0\nmkdir -p \"$ROOT/.clutch\" 2>/dev/null || exit 0\nT='@<tag>'; F=\"$ROOT/.clutch/tempo\"; case $T in '' | @ | *[./]*) ;; *) [ \"${CLUTCH_PER_SESSION:-}\" = off ] || [ \"${CLUTCH_WATCH:-}\" = off ] || [ -L \"$ROOT/.clutch/s\" ] || [ -L \"$ROOT/.clutch/s/${T#@}\" ] || [ ! -d \"$ROOT/.clutch/s/${T#@}\" ] || F=\"$ROOT/.clutch/s/${T#@}/tempo\" ;; esac\n{ printf '%s\\n' \"espresso\" > \"$F\"; } 2>/dev/null || exit 0\n",
@@ -254,7 +254,7 @@
     "replacements": []
   },
   "watch": {
-    "sha256": "fd722fcfe08247b17e40cc18f1d26646eb5ae6169a43cfdc39620e7bb1e84601",
+    "sha256": "32d8492877876e7ec09de5f7f1b98bd6b2c28155d2a7d04bd33378a8ca44f5d5",
     "replacements": [
       {
         "old": "sh -c '. \"${CLAUDE_PLUGIN_ROOT}/scripts/prelude.sh\" && L=$(clutch_owned_loops \"@<tag>\") || exit; [ -z \"$L\" ] || printf \"%s\\n\" \"$L\" | LC_ALL=C cut -c1-300'\n",

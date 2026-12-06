@@ -423,6 +423,29 @@ class CodexTest(unittest.TestCase):
         self.assertEqual(result.stdout, "")
         self.assertFalse((self.repo / ".clutch").exists())
 
+    def test_review_feedback_keeps_workflow_ownership_in_both_hosts(self):
+        for name in ("intent", "review", "watch", "beat"):
+            with self.subTest(skill=name):
+                rendered = self.call("skill", name)
+                self.assertEqual(rendered.returncode, 0, rendered.stderr)
+                source = (ROOT / "skills" / name / "SKILL.md").read_text()
+                for text in (source, rendered.stdout):
+                    text = " ".join(text.split())
+                    self.assertIn("When cc10x governs, its budget and final-revision proof apply", text)
+                    self.assertIn("including fix-in-place feedback", text)
+                    self.assertIn("Check external findings against current code and batch verified defects", text)
+                    if name in ("intent", "review"):
+                        self.assertIn("Clutch adds no separate cap or exception", text)
+                        self.assertIn("Without a governing workflow", text)
+                        self.assertIn("Reserve the final run for the final revision", text)
+                        self.assertIn("substantive unreviewed changes cannot be called reviewed", text)
+                        self.assertIn("Required unresolved defects keep the PR blocked", text)
+                        self.assertIn("fix-in-place does not bypass the budget", text)
+                        self.assertNotIn("outside the round and the cap", text)
+                    else:
+                        self.assertIn("do not start a separate Clutch remediation loop", text)
+                        self.assertIn("standalone review limits", text)
+
     def test_all_skills_render_and_generated_wrappers_are_current(self):
         result = self.call("generate", "--check")
         self.assertEqual(result.returncode, 0, result.stderr)

@@ -1,6 +1,6 @@
 {
   "name": "clutch",
-  "version": "2.23.0",
+  "version": "2.23.2",
   "description": "An execution harness for Codex: shared Clutch skills, session context, bounded recognition and explicit runner feedback.",
   "author": {"name": "Yuval Raz"},
   "homepage": "https://github.com/yuvalraz/clutch",

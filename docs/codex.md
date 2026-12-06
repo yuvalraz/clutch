@@ -156,6 +156,11 @@ Codex always isolates sessions even when Claude's legacy
 
 ## Maintaining the port
 
+Version 2.23.2 shares the review policy with Claude: cc10x owns its review budget
+and final-revision proof when it governs the work; standalone Clutch retains its
+bounded review. Watch and beat route verified findings to that workflow without
+adding a remediation loop or changing their scheduling and authorization rules.
+
 `skills/` contains the authored procedures. `codex/adaptations.json` records the
 source digest and exact reviewed substitutions; unknown source changes fail
 rendering. When changing a shared skill, review its adaptations, update its
