@@ -532,7 +532,10 @@ stp "$T/run" "$IN"; bpolled "PB11c second"; asked PB11c 1
 # recorded, .poll untouched. PB13: asked today: quiet for the beat.
 rec; prec "$LIVE"; PB_P=$(cat "$PF"); fresh "$SF"; stp "$T/run" "$IN"
 bpolled PB12; asked PB12 1; samepoll PB12 "$PB_P"
-rec "asked $TODAY"; prec "$LIVE"; fresh "$SF"; stp "$T/run" "$IN"
+# Cross a second boundary deterministically: PB13 recreates the record, so
+# its preservation check must compare against its own pre-Stop snapshot.
+PB13_START=$(( ${PB_P#* } + 1 ))
+rec "asked $TODAY"; prec "$LIVE" "$PB13_START"; PB_P=$(cat "$PF"); fresh "$SF"; stp "$T/run" "$IN"
 sblocked PB13; asked PB13 1; samepoll PB13 "$PB_P"
 # PB14: no owned waits, asked today, a dead .poll started now, empty .woke:
 # died young, dropped quietly; the sweep follows.
