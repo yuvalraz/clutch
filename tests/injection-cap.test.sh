@@ -21,7 +21,7 @@ export CLUTCH_TITLE=off
 # the guessed ask and under-measure; CLUTCH_PLAIN=off would silence (iv)/(v);
 # CLUTCH_INVESTIGATE=off would shorten the ask; CLUTCH_PER_SESSION=off
 # would hide (vi)'s per-session path.
-unset CLUTCH_WATCH CLUTCH_GUESS CLUTCH_PLAIN CLUTCH_INVESTIGATE CLUTCH_PER_SESSION
+unset CLUTCH_WATCH CLUTCH_GUESS CLUTCH_PLAIN CLUTCH_INVESTIGATE CLUTCH_PER_SESSION ORCA_TERMINAL_HANDLE
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)

@@ -15,7 +15,7 @@
 set -u
 # The title has its own suite (session-title.test.sh); this one pins other switches against history.
 export CLUTCH_TITLE=off
-unset CLUTCH_PLAIN CLUTCH_STATE CLUTCH_WATCH CLUTCH_GUESS CLUTCH_PER_SESSION CLAUDE_PLUGIN_ROOT
+unset CLUTCH_PLAIN CLUTCH_STATE CLUTCH_WATCH CLUTCH_GUESS CLUTCH_PER_SESSION CLAUDE_PLUGIN_ROOT ORCA_TERMINAL_HANDLE
 # Parity here is against 7201788's four-way ask; the switch itself is proven
 # in investigate-off.test.sh.
 CLUTCH_INVESTIGATE=off; export CLUTCH_INVESTIGATE

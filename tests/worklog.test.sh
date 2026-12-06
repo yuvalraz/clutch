@@ -27,7 +27,7 @@
 # a historical version. Every hide case carries a positive control in the
 # same leg, so no case passes on the pre-change scripts.
 set -u
-unset CLUTCH_INVESTIGATE
+unset CLUTCH_INVESTIGATE ORCA_TERMINAL_HANDLE
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 A=${ANCHOR_SH:-$HERE/../scripts/anchor.sh}
