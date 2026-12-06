@@ -54,7 +54,7 @@ fi
 # CLUTCH_PLAIN=off turns this off.
 if [ "$CLUTCH_GIT" = 1 ]; then
   CLUTCH_STATE=1
-elif [ "${CLUTCH_PLAIN:-}" != off ]; then
+elif [ "${CLUTCH_HOST:-}" != codex ] && [ "${CLUTCH_PLAIN:-}" != off ]; then
   CP_D=$(pwd -P 2>/dev/null) || CP_D=""
   if [ -n "$CP_D" ] && [ "$CP_D" != / ] && [ ! "$CP_D" -ef "$HOME" ]; then
     if [ -f "$CP_D/.clutch/tempo" ]; then
@@ -65,6 +65,19 @@ elif [ "${CLUTCH_PLAIN:-}" != off ]; then
     fi
     [ "$CLUTCH_STATE" = 1 ] && CLUTCH_DIR="$CP_D/.clutch"
   fi
+fi
+
+# The Codex adapter validates and supplies a full-identity session directory.
+# It never selects a Claude folder, even if per-session/watch is disabled.
+# Helpers receive these variables on each invocation, not from a prior hook.
+if [ "${CLUTCH_HOST:-}" = codex ]; then
+  [ -n "${CLUTCH_CODEX_STATE_DIR:-}" ] && [ -n "${CLUTCH_CODEX_ROOT:-}" ] || return 1
+  ROOT=$CLUTCH_CODEX_ROOT
+  CLUTCH_DIR="$ROOT/.clutch"
+  # Shared startup/worklog helpers remain usable without private session state.
+  # Only the dispatcher can opt a validated active state invocation into writes.
+  CLUTCH_STATE=0
+  [ "${CLUTCH_CODEX_STATE_ACTIVE:-}" != 1 ] || CLUTCH_STATE=1
 fi
 
 # The cross-session worklog is global, so it is set inside a repo or not.
@@ -431,6 +444,12 @@ clutch_guess_intent() {
 # anything. The tag is read from the line holding the first "session_id"
 # key, cut there by awk, so a long field before the key stays linear.
 clutch_session_paths() {
+  if [ "${CLUTCH_HOST:-}" = codex ]; then
+    CLUTCH_TAG8=$(printf '%.8s' "$CLUTCH_CODEX_KEY")
+    CLUTCH_SDIR=$CLUTCH_CODEX_STATE_DIR
+    CLUTCH_SREL=".clutch/codex/$CLUTCH_CODEX_KEY/"
+    return 0
+  fi
   CLUTCH_TAG8=""
   CLUTCH_SDIR=$CLUTCH_DIR
   CLUTCH_SREL=.clutch/

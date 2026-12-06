@@ -234,7 +234,9 @@ clutch_session_paths "$INPUT"
   LINE="${LINE}$MODIFIED modified"
   [ -n "$RECENT" ] && LINE="$LINE; most recent: $RECENT"
 
-  printf '%s\n' "$LINE" > "$CLUTCH_DIR/breadcrumb"
+  THREAD_DIR=$CLUTCH_DIR
+  [ "${CLUTCH_HOST:-}" != codex ] || THREAD_DIR=$CLUTCH_SDIR
+  printf '%s\n' "$LINE" > "$THREAD_DIR/breadcrumb"
   NOW=$(date +%s)
   printf 'stop %s\n' "$NOW" >> "$CLUTCH_SDIR/session-state"
 
@@ -252,7 +254,7 @@ clutch_session_paths "$INPUT"
   # worktree or clone moves the head forward with recent commits too.
   # mkdir -p sits last so only a due line creates ~/.clutch, and creating it
   # starts a brain (accepted, see README).
-  WHEAD="$CLUTCH_DIR/worklog-head"
+  WHEAD="$THREAD_DIR/worklog-head"
   WCUR=$(clutch_last_authored %H) || WCUR=""
   if [ -n "$WCUR" ]; then
     WREC=$(head -n 1 "$WHEAD" 2>/dev/null) || WREC=""

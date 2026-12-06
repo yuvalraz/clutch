@@ -1,0 +1,271 @@
+{
+  "beat": {
+    "sha256": "ac876a70985edd776b64b3faae087df7305fe0a1b005e43a84895f82779d60f8",
+    "replacements": [
+      {
+        "old": "sh -c '. \"${CLAUDE_PLUGIN_ROOT}/scripts/prelude.sh\" && clutch_ops_record \"@<tag>\"'\n",
+        "new": "{CLI} helper ops-record '@<tag>'\n",
+        "count": 1
+      },
+      {
+        "old": "sh -c '. \"${CLAUDE_PLUGIN_ROOT}/scripts/prelude.sh\" && L=$(clutch_beat_window \"@<tag>\") || exit; [ -z \"$L\" ] || printf \"%s\\n\" \"$L\" | LC_ALL=C cut -c1-300; R=$?; [ ! -f \"$HOME/.clutch/opsview.json\" ] || echo \"OPS VIEW: on\"; exit $R'\n",
+        "new": "L=$({CLI} helper beat-window '@<tag>') || exit; [ -z \"$L\" ] || printf '%s\\n' \"$L\" | LC_ALL=C cut -c1-300; R=$?; [ ! -f \"$HOME/.clutch/opsview.json\" ] || echo \"OPS VIEW: on\"; exit $R\n",
+        "count": 1
+      },
+      {
+        "old": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/merge.sh\"",
+        "new": "{CLI} helper merge",
+        "count": 1
+      }
+    ]
+  },
+  "daydream": {
+    "sha256": "bbd19f3608a93be282a1c22d807e8c3f7d5df8c8ff016765708dd7a61f68f95c",
+    "replacements": []
+  },
+  "dream": {
+    "sha256": "4411b19712a228a24b97138f1524e9ef33fbf1e0348c0e55f88037c1a69d902b",
+    "replacements": []
+  },
+  "dream-spark": {
+    "sha256": "d2b40b0ad2a2cdccdcd1886582c9332dedd7e405a7409f76c86cc1044149caab",
+    "replacements": []
+  },
+  "eod": {
+    "sha256": "7b27248f95ee698f9b07d3e218317f5a6cb6ed5347ff17c67a4cfbd1b0ecc249",
+    "replacements": []
+  },
+  "fomo": {
+    "sha256": "a36d06e614dbf93a14fc0f37ec7a7974fef744b138a93a3009fe8ba471e739ae",
+    "replacements": [
+      {
+        "old": "Launch a background sub-agent and return to the work. Run it on `sonnet`\n(the Agent tool's `model` parameter): extracting the trade-off and ruling a\n",
+        "new": "Launch a native subagent when available and return to the work, using the configured session model: extracting the trade-off and ruling a\n",
+        "count": 1
+      }
+    ]
+  },
+  "ideate": {
+    "sha256": "d217d75436a7e56836315253e77f4d8b632a209d06ea51538505235be6c4309e",
+    "replacements": [
+      {
+        "old": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { [ \"${CLUTCH_PLAIN:-}\" != off ] && ROOT=$(pwd -P) && [ \"$ROOT\" != / ] && [ ! \"$ROOT\" -ef \"$HOME\" ]; } || exit 0\nmkdir -p \"$ROOT/.clutch\" 2>/dev/null || exit 0\nT='@<tag>'; F=\"$ROOT/.clutch/tempo\"; case $T in '' | @ | *[./]*) ;; *) [ \"${CLUTCH_PER_SESSION:-}\" = off ] || [ \"${CLUTCH_WATCH:-}\" = off ] || [ -L \"$ROOT/.clutch/s\" ] || [ -L \"$ROOT/.clutch/s/${T#@}\" ] || [ ! -d \"$ROOT/.clutch/s/${T#@}\" ] || F=\"$ROOT/.clutch/s/${T#@}/tempo\" ;; esac\n{ printf '%s\\n' \"ballmer\" > \"$F\"; } 2>/dev/null || exit 0\n",
+        "new": "{CLI} helper tempo ballmer\n",
+        "count": 1
+      }
+    ]
+  },
+  "ignite": {
+    "sha256": "d35996c88c6d344faf6f374519a0cf541bdded6c7b5c07539dd31a2836aac44b",
+    "replacements": []
+  },
+  "intent": {
+    "sha256": "802a1569d9371ce71254644290bbb9120fa05483176c7ae846b4c4452a07dc63",
+    "replacements": [
+      {
+        "old": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { [ \"${CLUTCH_PLAIN:-}\" != off ] && ROOT=$(pwd -P) && [ \"$ROOT\" != / ] && [ ! \"$ROOT\" -ef \"$HOME\" ]; } || exit 0\nmkdir -p \"$ROOT/.clutch\" 2>/dev/null || exit 0\nT='@<tag>'; F=\"$ROOT/.clutch/tempo\"; case $T in '' | @ | *[./]*) ;; *) [ \"${CLUTCH_PER_SESSION:-}\" = off ] || [ \"${CLUTCH_WATCH:-}\" = off ] || [ -L \"$ROOT/.clutch/s\" ] || [ -L \"$ROOT/.clutch/s/${T#@}\" ] || [ ! -d \"$ROOT/.clutch/s/${T#@}\" ] || F=\"$ROOT/.clutch/s/${T#@}/tempo\" ;; esac\n{ printf '%s\\n' \"craft\" > \"$F\"; } 2>/dev/null || exit 0\n",
+        "new": "{CLI} helper tempo craft\n",
+        "count": 1
+      }
+    ]
+  },
+  "interview": {
+    "sha256": "5c3ebb9db67340786f20602a3e4763b3a1df9c8004956a6a4c811618e08630c3",
+    "replacements": []
+  },
+  "investigate": {
+    "sha256": "51960a1826c07a77825038b667b7e7b54178b6ed74735cb1db179f981b452611",
+    "replacements": [
+      {
+        "old": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { [ \"${CLUTCH_PLAIN:-}\" != off ] && ROOT=$(pwd -P) && [ \"$ROOT\" != / ] && [ ! \"$ROOT\" -ef \"$HOME\" ]; } || exit 0\nmkdir -p \"$ROOT/.clutch\" 2>/dev/null || exit 0\nT='@<tag>'; F=\"$ROOT/.clutch/tempo\"; case $T in '' | @ | *[./]*) ;; *) [ \"${CLUTCH_PER_SESSION:-}\" = off ] || [ \"${CLUTCH_WATCH:-}\" = off ] || [ -L \"$ROOT/.clutch/s\" ] || [ -L \"$ROOT/.clutch/s/${T#@}\" ] || [ ! -d \"$ROOT/.clutch/s/${T#@}\" ] || F=\"$ROOT/.clutch/s/${T#@}/tempo\" ;; esac\n{ printf '%s\\n' \"craft\" > \"$F\"; } 2>/dev/null || exit 0\n",
+        "new": "{CLI} helper tempo craft\n",
+        "count": 1
+      }
+    ]
+  },
+  "morning": {
+    "sha256": "dd6d59db734b3310a1f0fefdb00ee7685a56ebe4fc0bc61adeb6c5af01956cd5",
+    "replacements": [
+      {
+        "old": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/tablet-inbox.sh\"",
+        "new": "{CLI} helper tablet-inbox",
+        "count": 1
+      }
+    ]
+  },
+  "ops": {
+    "sha256": "8163038f38e3edc597fcfb0f2dbd6b572176d7de9995b98c050382d91810b318",
+    "replacements": [
+      {
+        "old": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { [ \"${CLUTCH_PLAIN:-}\" != off ] && ROOT=$(pwd -P) && [ \"$ROOT\" != / ] && [ ! \"$ROOT\" -ef \"$HOME\" ]; } || exit 0\nmkdir -p \"$ROOT/.clutch\" 2>/dev/null || exit 0\nT='@<tag>'; F=\"$ROOT/.clutch/tempo\"; case $T in '' | @ | *[./]*) ;; *) [ \"${CLUTCH_PER_SESSION:-}\" = off ] || [ \"${CLUTCH_WATCH:-}\" = off ] || [ -L \"$ROOT/.clutch/s\" ] || [ -L \"$ROOT/.clutch/s/${T#@}\" ] || [ ! -d \"$ROOT/.clutch/s/${T#@}\" ] || F=\"$ROOT/.clutch/s/${T#@}/tempo\" ;; esac\n{ printf '%s\\n' \"espresso\" > \"$F\"; } 2>/dev/null || exit 0\n",
+        "new": "{CLI} helper tempo espresso\n",
+        "count": 1
+      },
+      {
+        "old": "T='@<tag>'; case $T in '' | @ | *[./]*) ;; *) F=\"$HOME/.clutch/watch/${T#@}.beat\"; [ \"${CLUTCH_BEAT:-}\" = off ] || [ ! -d \"$HOME/.clutch\" ] || [ -e \"$F\" ] || { mkdir -p \"$HOME/.clutch/watch\" && printf 'last %s\\n' \"$(date +%s)\" > \"$F\"; } 2>/dev/null ;; esac\n",
+        "new": "{CLI} helper ops-enter\n",
+        "count": 1
+      },
+      {
+        "old": "sh -c '. \"${CLAUDE_PLUGIN_ROOT}/scripts/prelude.sh\" && clutch_worklog_window; R=$?; [ ! -f \"$HOME/.clutch/opsview.json\" ] || echo \"OPS VIEW: on\"; exit $R'\n",
+        "new": "{CLI} helper worklog; R=$?; [ ! -f \"$HOME/.clutch/opsview.json\" ] || echo \"OPS VIEW: on\"; exit $R\n",
+        "count": 1
+      },
+      {
+        "old": "sh -c '. \"${CLAUDE_PLUGIN_ROOT}/scripts/prelude.sh\" && clutch_ops_due brief'\n",
+        "new": "{CLI} helper ops-due brief\n",
+        "count": 1
+      },
+      {
+        "old": "sh -c '. \"${CLAUDE_PLUGIN_ROOT}/scripts/prelude.sh\" && L=$(clutch_open_loops) || exit; [ -z \"$L\" ] || printf \"%s\\n\" \"$L\" | LC_ALL=C cut -c1-300'\n",
+        "new": "L=$({CLI} helper open-loops) || exit; [ -z \"$L\" ] || printf '%s\\n' \"$L\" | LC_ALL=C cut -c1-300\n",
+        "count": 1
+      },
+      {
+        "old": "sh -c '. \"${CLAUDE_PLUGIN_ROOT}/scripts/prelude.sh\" && clutch_ops_record \"@<tag>\"'\n",
+        "new": "{CLI} helper ops-record '@<tag>'\n",
+        "count": 1
+      },
+      {
+        "old": "sh -c '. \"${CLAUDE_PLUGIN_ROOT}/scripts/prelude.sh\" && clutch_ops_due window'\n",
+        "new": "{CLI} helper ops-due window\n",
+        "count": 1
+      },
+      {
+        "old": "sh -c '. \"${CLAUDE_PLUGIN_ROOT}/scripts/prelude.sh\" && sh \"${CLAUDE_PLUGIN_ROOT}/scripts/tablet-inbox.sh\" claim'\n",
+        "new": "{CLI} helper tablet-inbox claim\n",
+        "count": 1
+      },
+      {
+        "old": "sh -c '. \"${CLAUDE_PLUGIN_ROOT}/scripts/prelude.sh\" && sh \"${CLAUDE_PLUGIN_ROOT}/scripts/tablet-inbox.sh\" release'\n",
+        "new": "{CLI} helper tablet-inbox release\n",
+        "count": 1
+      },
+      {
+        "old": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/tablet-inbox.sh\"",
+        "new": "{CLI} helper tablet-inbox",
+        "count": 2
+      },
+      {
+        "old": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/opsview-sync.sh\"",
+        "new": "{CLI} helper opsview-sync",
+        "count": 4
+      }
+    ]
+  },
+  "retrace": {
+    "sha256": "a0b0de188c228d81aea87a61aa4f8e4c4ff0ee2b237d2c187d76ce717ccec7d2",
+    "replacements": []
+  },
+  "review": {
+    "sha256": "f7c466e8b4773e847fe2f99077b778ac317eaf3895f113fdb6cc4a7b2f6732b2",
+    "replacements": [
+      {
+        "old": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { [ \"${CLUTCH_PLAIN:-}\" != off ] && ROOT=$(pwd -P) && [ \"$ROOT\" != / ] && [ ! \"$ROOT\" -ef \"$HOME\" ]; } || exit 0\nmkdir -p \"$ROOT/.clutch\" 2>/dev/null || exit 0\nT='@<tag>'; F=\"$ROOT/.clutch/tempo\"; case $T in '' | @ | *[./]*) ;; *) [ \"${CLUTCH_PER_SESSION:-}\" = off ] || [ \"${CLUTCH_WATCH:-}\" = off ] || [ -L \"$ROOT/.clutch/s\" ] || [ -L \"$ROOT/.clutch/s/${T#@}\" ] || [ ! -d \"$ROOT/.clutch/s/${T#@}\" ] || F=\"$ROOT/.clutch/s/${T#@}/tempo\" ;; esac\n{ printf '%s\\n' \"espresso\" > \"$F\"; } 2>/dev/null || exit 0\n",
+        "new": "{CLI} helper tempo espresso\n",
+        "count": 1
+      },
+      {
+        "old": "T='@<tag>'; case $T in '' | @ | *[./]*) ;; *) { rm -f \"$HOME/.clutch/watch/${T#@}.beat\"; } 2>/dev/null ;; esac\n",
+        "new": "{CLI} helper ops-leave\n",
+        "count": 1
+      },
+      {
+        "old": "ROOT=$(git rev-parse --show-toplevel) || exit 1\nH=$(printf '%s\\n' '<the rule>' | cksum | cut -d' ' -f1)\n[ -n \"$H\" ] || exit 1\nT='@<tag>'; S=\"$ROOT/.clutch/session-state\"; case $T in '' | @ | *[./]*) ;; *) [ \"${CLUTCH_PER_SESSION:-}\" = off ] || [ \"${CLUTCH_WATCH:-}\" = off ] || [ -L \"$ROOT/.clutch/s\" ] || [ -L \"$ROOT/.clutch/s/${T#@}\" ] || [ ! -d \"$ROOT/.clutch/s/${T#@}\" ] || S=\"$ROOT/.clutch/s/${T#@}/session-state\" ;; esac\nprintf 'declined %s\\n' \"$H\" >> \"$S\"\n",
+        "new": "{CLI} helper decline '<the rule>'\n",
+        "count": 1
+      },
+      {
+        "old": "`.clutch/s/<tag8>/session-state` when this session has its own folder, else\n`.clutch/session-state`.",
+        "new": "the current Codex session directory selected by the helper; no Claude fallback.",
+        "count": 1
+      },
+      {
+        "old": "The check, before proposing any rule: compute `H` and `S` with the same\n`ROOT=`, `H=` and `S=` lines above, then run:",
+        "new": "The check, before proposing any rule, uses the same current-session helper:",
+        "count": 1
+      },
+      {
+        "old": "grep -qx \"declined $H\" \"$S\"",
+        "new": "{CLI} helper declined '<the rule>'",
+        "count": 1
+      }
+    ]
+  },
+  "rituals": {
+    "sha256": "dbeff0f1dcad3eb2e27eb35411dfcd826a9309240ede42891498092c38ddbc3f",
+    "replacements": []
+  },
+  "smallest-move": {
+    "sha256": "2f842ac935ffd5d1af77c16e1692f88783c90ec1bc5ef8d3b5dd5f27f0156c81",
+    "replacements": []
+  },
+  "spark": {
+    "sha256": "8d2af5ea087aa96ed59f7f1b7fba7c253bc18af212d5ac73fc6485fe603c4898",
+    "replacements": []
+  },
+  "sprint": {
+    "sha256": "311934195a255b1e8803d6c833eb6aafa1a12cb81a59b67ea50595def09c66a6",
+    "replacements": [
+      {
+        "old": "   ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0\n   mkdir -p \"$ROOT/.clutch\" 2>/dev/null || exit 0\n   T='@<tag>'; F=\"$ROOT/.clutch/sprint-start\"; case $T in '' | @ | *[./]*) ;; *) [ \"${CLUTCH_PER_SESSION:-}\" = off ] || [ \"${CLUTCH_WATCH:-}\" = off ] || [ -L \"$ROOT/.clutch/s\" ] || [ -L \"$ROOT/.clutch/s/${T#@}\" ] || [ ! -d \"$ROOT/.clutch/s/${T#@}\" ] || F=\"$ROOT/.clutch/s/${T#@}/sprint-start\" ;; esac\n   printf '%s %s\\n' \"$(date +%s)\" \"the shippable in a few words\" > \"$F\"\n",
+        "new": "   {CLI} helper sprint-start 'the shippable in a few words'\n",
+        "count": 1
+      },
+      {
+        "old": "   ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0\n   T='@<tag>'; F=\"$ROOT/.clutch/sprint-start\"; case $T in '' | @ | *[./]*) ;; *) [ \"${CLUTCH_PER_SESSION:-}\" = off ] || [ \"${CLUTCH_WATCH:-}\" = off ] || [ -L \"$ROOT/.clutch/s\" ] || [ -L \"$ROOT/.clutch/s/${T#@}\" ] || [ ! -d \"$ROOT/.clutch/s/${T#@}\" ] || F=\"$ROOT/.clutch/s/${T#@}/sprint-start\" ;; esac\n   rm -f \"$F\"\n",
+        "new": "   {CLI} helper sprint-stop\n",
+        "count": 1
+      }
+    ]
+  },
+  "status": {
+    "sha256": "8bf86eb951b136af8a6269fe7e663bb3029043c81a9546da81702a7e7c2fb1f4",
+    "replacements": [
+      {
+        "old": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/status.sh\" '@<tag>'",
+        "new": "{CLI} helper status",
+        "count": 1
+      },
+      {
+        "old": "   - `.clutch present but not readable` or `.clutch not writable`: `chmod u+rwx .clutch` lets the hooks back in; on a report run with this session's tag whose `.clutch/s/<tag8>` folder exists, `.clutch not writable` means that folder: `chmod u+rwx .clutch/s/<tag8>`.\n   - `state present but not writable`, or `unreadable` when the file's mode blocks reading: `chmod u+rw .clutch/session-state` lets the hooks back in, or `chmod u+rw .clutch/s/<tag8>/session-state` on a report run with this session's tag whose folder exists.\n   - `.clutch present but not a directory`: moving that `.clutch` file or link aside lets the next hook make the directory.\n   - `session-state present but not a file`: moving `.clutch/session-state` aside (or this session's `.clutch/s/<tag8>/session-state`, on a report run with its tag whose folder exists) lets the next hook start a fresh one.\n",
+        "new": "   - A Codex session-state issue: use only the exact current-session path printed by the report. Repair the reported permission or invalid entry deliberately; never move or edit a Claude/peer state directory. Missing current session state is quiet until its first hook/write.\n",
+        "count": 1
+      }
+    ]
+  },
+  "tempo": {
+    "sha256": "518e126ccdbf73d34e797d2e16e71f96a6b8f8dda2a519507daf6865e494a00f",
+    "replacements": [
+      {
+        "old": "  ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { [ \"${CLUTCH_PLAIN:-}\" != off ] && ROOT=$(pwd -P) && [ \"$ROOT\" != / ] && [ ! \"$ROOT\" -ef \"$HOME\" ]; } || exit 0\n  T='@<tag>'; F=\"$ROOT/.clutch/tempo\"; case $T in '' | @ | *[./]*) ;; *) [ \"${CLUTCH_PER_SESSION:-}\" = off ] || [ \"${CLUTCH_WATCH:-}\" = off ] || [ -L \"$ROOT/.clutch/s\" ] || [ -L \"$ROOT/.clutch/s/${T#@}\" ] || [ ! -d \"$ROOT/.clutch/s/${T#@}\" ] || F=\"$ROOT/.clutch/s/${T#@}/tempo\" ;; esac\n  head -c 32 \"$F\" 2>/dev/null\n",
+        "new": "  {CLI} helper tempo\n",
+        "count": 1
+      },
+      {
+        "old": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { [ \"${CLUTCH_PLAIN:-}\" != off ] && ROOT=$(pwd -P) && [ \"$ROOT\" != / ] && [ ! \"$ROOT\" -ef \"$HOME\" ]; } || exit 0\nmkdir -p \"$ROOT/.clutch\" 2>/dev/null || exit 0\nT='@<tag>'; F=\"$ROOT/.clutch/tempo\"; case $T in '' | @ | *[./]*) ;; *) [ \"${CLUTCH_PER_SESSION:-}\" = off ] || [ \"${CLUTCH_WATCH:-}\" = off ] || [ -L \"$ROOT/.clutch/s\" ] || [ -L \"$ROOT/.clutch/s/${T#@}\" ] || [ ! -d \"$ROOT/.clutch/s/${T#@}\" ] || F=\"$ROOT/.clutch/s/${T#@}/tempo\" ;; esac\n{ printf '%s\\n' \"<gear>\" > \"$F\"; } 2>/dev/null || exit 0\n",
+        "new": "{CLI} helper tempo '<gear>'\n",
+        "count": 1
+      }
+    ]
+  },
+  "triage": {
+    "sha256": "c79e5ac7f36cb22acc4db1c2eb517403f2ddfd72ccc30ac67402f28f085482aa",
+    "replacements": []
+  },
+  "watch": {
+    "sha256": "fd722fcfe08247b17e40cc18f1d26646eb5ae6169a43cfdc39620e7bb1e84601",
+    "replacements": [
+      {
+        "old": "sh -c '. \"${CLAUDE_PLUGIN_ROOT}/scripts/prelude.sh\" && L=$(clutch_owned_loops \"@<tag>\") || exit; [ -z \"$L\" ] || printf \"%s\\n\" \"$L\" | LC_ALL=C cut -c1-300'\n",
+        "new": "L=$({CLI} helper owned-loops '@<tag>') || exit; [ -z \"$L\" ] || printf '%s\\n' \"$L\" | LC_ALL=C cut -c1-300\n",
+        "count": 1
+      },
+      {
+        "old": "sh \"${CLAUDE_PLUGIN_ROOT}/scripts/merge.sh\"",
+        "new": "{CLI} helper merge",
+        "count": 1
+      }
+    ]
+  }
+}

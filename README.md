@@ -17,6 +17,11 @@ not your attention showed up.
 
 It gets your existing intent to the wheels.
 
+Codex can use the same procedures and shared context through the native port.
+See [Clutch in Codex](docs/codex.md) for installation, session isolation,
+supported lifecycle hooks and the explicit test runner. Claude's existing
+installation and behavior remain unchanged.
+
 ## How it works
 
 Clutch is five hooks and a set of commands. The hooks fire at fixed moments in
