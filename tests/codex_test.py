@@ -301,6 +301,59 @@ class CodexTest(unittest.TestCase):
             unrelated.terminate()
             unrelated.wait(timeout=5)
 
+    def test_completed_command_stops_owned_descendants(self):
+        prefix = [sys.executable, str(ADAPTER), "run", "--"]
+        heavy = os.environ.get("CLUTCH_TEST_HEAVY_CHECK")
+        if heavy:
+            prefix = [sys.executable, heavy, "--timeout", "10", "--"] + prefix
+        unrelated = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(90)"],
+                                     cwd=self.repo, env=self.env)
+        try:
+            for code in (0, 7, 128 + signal.SIGTERM):
+                with self.subTest(exit_code=code, heavy=bool(heavy)):
+                    heartbeat = self.base / ("heartbeat-" + str(code))
+                    pidfile = self.base / ("owned-pid-" + str(code))
+                    child = ("import pathlib,signal,time\n"
+                             "signal.signal(signal.SIGTERM,signal.SIG_IGN)\n"
+                             "while True:\n"
+                             "    with pathlib.Path(" + repr(str(heartbeat)) + ").open('a') as f: f.write('beat\\n')\n"
+                             "    time.sleep(0.03)\n")
+                    program = ("import os,pathlib,signal,subprocess,sys,time\n"
+                               "p=subprocess.Popen([sys.executable,'-c'," + repr(child) + "],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)\n"
+                               "pathlib.Path(" + repr(str(pidfile)) + ").write_text(str(p.pid))\n"
+                               "deadline=time.monotonic()+5\n"
+                               "while not pathlib.Path(" + repr(str(heartbeat)) + ").exists():\n"
+                               "    assert time.monotonic()<deadline, 'child never became ready'\n"
+                               "    time.sleep(0.01)\n" +
+                               ("os.kill(os.getpid(),signal.SIGTERM)\n" if code >= 128 else
+                                "sys.exit(" + str(code) + ")\n"))
+                    try:
+                        result = subprocess.run(prefix + [sys.executable, "-c", program],
+                                                cwd=self.repo, env=dict(self.env, CC10X_HEAVY_DIR=str(self.base / "locks")),
+                                                capture_output=True, text=True, timeout=15)
+                        pid = int(pidfile.read_text())
+                        self.assertEqual(result.returncode, code, result.stderr)
+                        before = heartbeat.read_text()
+                        self.assertTrue(before, "owned child never ran")
+                        time.sleep(0.15)
+                        self.assertEqual(heartbeat.read_text(), before, "owned descendant kept running after command exit")
+                        state = subprocess.run(["ps", "-p", str(pid), "-o", "stat="],
+                                               capture_output=True, text=True, timeout=2)
+                        self.assertIn(state.returncode, (0, 1), state.stderr)
+                        self.assertEqual(state.stderr, "")
+                        self.assertTrue(not state.stdout.strip() or state.stdout.strip().startswith("Z"),
+                                        "owned descendant is still live: " + state.stdout)
+                        self.assertIsNone(unrelated.poll(), "cleanup reached an unrelated process")
+                    finally:
+                        if pidfile.exists():
+                            try:
+                                os.kill(int(pidfile.read_text()), signal.SIGKILL)
+                            except (ProcessLookupError, PermissionError):
+                                pass
+        finally:
+            unrelated.terminate()
+            unrelated.wait(timeout=5)
+
     def test_cancellation_waits_for_delayed_child_cleanup(self):
         pidfile = self.base / "owned-child-pid"
         program = ("import os,pathlib,signal,sys,time\n"

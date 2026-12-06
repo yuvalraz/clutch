@@ -411,12 +411,15 @@ def runner(argv, session_id=None):
                 if not signal_group(0):
                     break
                 time.sleep(0.02)
-            signal_group(signal.SIGKILL)
-            process.wait()
             return 128 + interrupted[0]
     finally:
-        for sig, handler in previous.items():
-            signal.signal(sig, handler)
+        try:
+            if process is not None:
+                signal_group(signal.SIGKILL)
+                process.wait()
+        finally:
+            for sig, handler in previous.items():
+                signal.signal(sig, handler)
     if interrupted:
         return 128 + interrupted[0]
     if code < 0:

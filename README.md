@@ -464,3 +464,5 @@ fix-in-place feedback. Standalone review keeps a bounded stop and cannot call
 substantive unreviewed changes reviewed. Claude and Codex packages share this policy.
 Codex documents cc10x admission outside the Clutch test runner and preserves
 cancellation status after verified zombie-only process-group cleanup on macOS.
+The runner also cleans ordinary background descendants after success, failure
+or a child signal, before returning the command's status.

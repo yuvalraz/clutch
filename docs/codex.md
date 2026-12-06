@@ -86,6 +86,10 @@ failures stay outside repeat-red feedback while admitted tests still use it.
 Follow [cc10x's test-process guidance](https://github.com/yuvalraz/cc10x/blob/branded-cc10x/plugins/cc10x/skills/agent-common/SKILL.md#test-process-discipline)
 for admission and timeout mechanics. Standalone Clutch keeps the direct runner above.
 
+Normal command completion also kills any remaining owned group members before
+returning its original status or recording feedback, including success, failure
+and a command that exits from a signal.
+
 Positive exit codes 128 and above are ambiguous (shells commonly encode a
 signal as 128 plus its number), so they also leave red records unchanged.
 SIGINT/SIGTERM cancellation goes to the command's own process group, including
