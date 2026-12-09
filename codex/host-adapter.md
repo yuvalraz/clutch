@@ -40,11 +40,6 @@ Host rules apply before the shared procedure:
   failures stay outside repeat-red feedback while admitted tests still use it.
   Follow [cc10x's test-process guidance](https://github.com/yuvalraz/cc10x/blob/branded-cc10x/plugins/cc10x/skills/agent-common/SKILL.md#test-process-discipline).
   Standalone Clutch keeps the direct runner above.
-- Codex's hot-action hook denies the matched command. It cannot reproduce
-  Claude's one-keypress ask. A user who decides to proceed can manually disable
-  that specific Clutch hook in `/hooks`, authorize and retry the intended action,
-  then re-enable it. Never do this for them, store an approval token, or treat
-  prior authorization as permission to change hook controls.
 - No Claude cron registry, automatic background watch, beat or sweep exists
   here. `watch`, `beat`, `ops tick` and `ops re-sweep` can run once when requested.
   Skip original instructions to arm/delete recurring tasks unless the user has
