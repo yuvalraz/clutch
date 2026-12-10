@@ -24,11 +24,10 @@ installation and behavior remain unchanged.
 
 ## How it works
 
-Clutch is five hooks and a set of commands. The hooks fire at fixed moments in
+Clutch is four hooks and a set of commands. The hooks fire at fixed moments in
 a session, while you can still act, because the effect degrades with distance
 from that moment (Barkley). What they say is recognition. Uninvited lines are
-capped at two a session; the one ask before a destructive git command and the
-session-start question sit outside that cap.
+capped at two a session; the session-start question sits outside that cap.
 
 Two layers watch where a stall shows up: your git state, and what you are saying.
 When the read is clear, the catch side may step in on its own: one smallest
@@ -46,8 +45,7 @@ focuses and the upkeep commands wait until you fire them.
 ```
  session start --> anchor.sh -------> .clutch/   session clock
  every prompt  --> heartbeat.sh       (writes nothing)
- shell command --> hot-pause.sh       (writes nothing)
-               \-> red-moment.sh ---> .clutch/   repeat-red record
+ shell command --> red-moment.sh ---> .clutch/   repeat-red record
  turn end      --> stop.sh ---------> .clutch/   breadcrumb
                            \--------> ~/.clutch/worklog.md
  on a command  --> the skill -------> .clutch/   the pool
@@ -72,7 +70,6 @@ days. `CLUTCH_PER_SESSION=off` turns per-session state off.
 |------|------------|--------------------|----------------|
 | Session start (startup, resume, clear, compact, fork) | `anchor.sh` | This goes to the model, which greets you with it: your thread, last landed commit, captures held, and the smallest move to resume. On a fresh session with no gear set, one question. The model also gets the constitution and the `Worklog:` block, and this session's tag. | `.clutch/s/<tag>/session-state` on a fresh session, in a repo or a folder where you declared a focus |
 | Every prompt | `heartbeat.sh` | Nothing, except on the first real prompt of an untitled session, which names it `<focus> · <that prompt> @<tag>` once; a named session (yours or this one) is never touched (`CLUTCH_TITLE=off` turns this off). A dispatched worker's prompt (one that opens with a dispatch marker) declares its focus instead of the question (see Five focuses). It reminds the model which command fits which stall, how many uninvited lines are left, and the sprint clock. | Usually nothing. On a dispatched worker's prompt with no gear declared, the tempo file and one `~/.clutch/intents` line (creating `.clutch/` first when needed) |
-| Before a shell command | `hot-pause.sh` | One ask before a force-push, `reset --hard`, `branch -D`, `checkout -- .` or `clean -fd`. Your yes wins in one keypress. | nothing |
 | After a shell command | `red-moment.sh` | Usually nothing. When the same runner command fails again with the tree unchanged, the model may say one line. | `.clutch/s/<tag>/session-state` |
 | Turn end | `stop.sh` | The bell: `Landed: '<subject>'. Smallest next move: one commit.`, only after 25 minutes and real movement. A live sprint shows `Sprint: N min left on '<goal>'` instead. After a long run with unbanked work, one offer to bank it. When this session holds its own open waits and no watch, the session is told to arm a watch once per new wait, first instead. In an ops session with no beat, the session is told to arm one, once a day, and then a sweep. | `.clutch/breadcrumb`, and one `moved:` line in `~/.clutch/worklog.md` naming your latest commit, when the turn landed one, and `~/.clutch/watch/<tag>` or `~/.clutch/watch/<tag>.polled` when it asks the watch, and `~/.clutch/watch/<tag>.beat` when it asks the beat or the sweep |
 | On a command | the skill you named | What that command does (see Commands at a glance) | Depends on the command: the pool, the brain, `~/.clutch/rituals.md`, your review conventions file, or the auto-memory directory |
@@ -217,9 +214,6 @@ reply goes out on a yes, and a fix hands off to build.
   list.
 - **You circle the same two options for three turns without editing anything.**
   It states the move that breaks the loop. Ignorable, no yes required.
-- **A test goes red and you reach for `git reset --hard`.** One beat lands in
-  the way: the red is a heat spike, and the smaller move is to bank what still
-  works before you burn it.
 - **You look up after a fast session and cannot tell what you built.**
   `/clutch:retrace` walks it back from git and the capture pool, not memory:
   what landed, what is in flight, what pulled at you, and one move to regain
@@ -390,8 +384,7 @@ The one Python helper in `scripts/` sends nothing either: its test suite parses 
 `tools/ops_sync/ops_sync.py` sends nothing either: it writes local files, and its test suite fails on any network import; the model makes the one `ArtifactData` batch, plus one retry when a document is refused.
 
 It is read-mostly and fails open, so it sits underneath whatever else you run.
-On a repo with stricter guardrails, the strictest rule wins: the
-pause-before-force-push defers to a hard block if your setup has one. It
+On a repo with stricter guardrails, the strictest rule wins. It
 composes. It does not fight.
 
 ## Install
@@ -455,6 +448,11 @@ Built in public, with AI assistance. It runs in my own development sessions, so
 if it breaks, I am the first it bites. That is the warranty.
 
 ## Changes
+
+### 2.23.3
+
+The hot-pause hook is removed on Claude and Codex. Claude Code's own permission
+rules gate force-push, `reset --hard` and the rest.
 
 ### 2.23.2
 

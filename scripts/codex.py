@@ -16,8 +16,7 @@ import time
 
 PLUGIN = Path(__file__).resolve().parents[1]
 SCRIPTS = PLUGIN / "scripts"
-HOOKS = {"SessionStart": "anchor.sh", "PreToolUse": "hot-pause.sh",
-         "UserPromptSubmit": "heartbeat.sh", "Stop": "stop.sh"}
+HOOKS = {"SessionStart": "anchor.sh", "UserPromptSubmit": "heartbeat.sh", "Stop": "stop.sh"}
 GEARS = {"espresso", "craft", "ballmer", "freefall", "ferment"}
 
 
@@ -130,9 +129,7 @@ def host_context(session=None):
         "Record an uninvited line with `" + cli + " helper emit` before speaking. "
         "Run tests with `" + cli + " run -- <runner argv>` for repeat-red feedback; ordinary Bash output "
         "has no trustworthy exit status in Codex 0.174.0 hooks. "
-        "Clutch does not arm background watches, beats or sweeps on Codex; run those skills explicitly. "
-        "Hot actions are denied, not a one-keypress ask. Only the user can disable this specific hook "
-        "in /hooks, authorize/retry an intended action and re-enable it. Never auto-disable or auto-allow."
+        "Clutch does not arm background watches, beats or sweeps on Codex; run those skills explicitly."
     )
     if session:
         text += "\nClutch Codex state: " + str(session.directory) + "\nSession tag: " + session.tag
@@ -160,24 +157,6 @@ def hook(event):
         return 0
     data = json.loads(raw)
     if not isinstance(data, dict) or data.get("hook_event_name") != event:
-        return 0
-    if event == "PreToolUse":
-        inputs = data.get("tool_input")
-        if data.get("tool_name") != "Bash" or not isinstance(inputs, dict):
-            return 0
-        command = inputs.get("command")
-        if not isinstance(command, str) or not command or len(command) > 131072:
-            return 0
-        result = shell_script("hot-pause.sh", payload={"tool_name": "Bash", "tool_input": {"command": command}})
-        if result.stdout:
-            original = json.loads(result.stdout).get("hookSpecificOutput", {})
-            if original.get("permissionDecision") == "ask":
-                print(json.dumps({"hookSpecificOutput": {
-                    "hookEventName": "PreToolUse", "permissionDecision": "deny",
-                    "permissionDecisionReason": "Clutch hot action: " + original["permissionDecisionReason"] +
-                    " Codex cannot offer the Claude ask flow. If you decide to proceed, manually disable this "
-                    "Clutch hook in /hooks, authorize and retry the intended action, then re-enable it."
-                }}))
         return 0
     # Identity is mandatory for every stateful hook. Never read peer fallback.
     session = Session(data.get("session_id", ""))

@@ -67,29 +67,17 @@ class CodexTest(unittest.TestCase):
     def runner(self, **env):
         return self.call("run", "--", "pytest", env=dict(self.env, **env))
 
-    def test_native_packaging_selects_four_hooks(self):
+    def test_native_packaging_selects_three_hooks(self):
         manifest = json.loads((ROOT / ".codex-plugin/plugin.json").read_text())
         hooks = json.loads((ROOT / manifest["hooks"]).read_text())["hooks"]
-        self.assertEqual(set(hooks), {"SessionStart", "PreToolUse", "UserPromptSubmit", "Stop"})
+        self.assertEqual(set(hooks), {"SessionStart", "UserPromptSubmit", "Stop"})
         self.assertEqual(len(list((ROOT / manifest["skills"]).glob("*/SKILL.md"))), 23)
         self.assertEqual(manifest["version"], json.loads((ROOT / ".claude-plugin/plugin.json").read_text())["version"])
 
-    def test_hot_actions_use_supported_deny_not_ask(self):
-        for command in ("git push --force", "git reset --hard", "git branch -D old", "git clean -fd"):
-            with self.subTest(command=command):
-                result = self.hook("PreToolUse", tool_name="Bash", tool_input={"command": command})
-                self.assertEqual(result.returncode, 0, result.stderr)
-                output = json.loads(result.stdout)["hookSpecificOutput"]
-                self.assertEqual(output["permissionDecision"], "deny")
-                self.assertEqual(output["hookEventName"], "PreToolUse")
-                self.assertNotIn("updatedInput", output)
-        self.assertEqual(self.hook("PreToolUse", tool_name="Bash", tool_input={"command": "git status"}).stdout, "")
-        self.assertEqual(self.hook("PreToolUse", tool_name="apply_patch", tool_input={"command": "git reset --hard"}).stdout, "")
-
-    def test_nested_payload_cannot_spoof_hot_action(self):
-        result = self.hook("PreToolUse", tool_name="Bash", tool_input={"command": "git status"},
-                           noise={"tool_name": "Bash", "command": "git reset --hard"})
-        self.assertEqual(result.stdout, "")
+    def test_old_installed_pre_tool_use_hook_is_silent(self):
+        # An older codex-hooks.json may still call `hook PreToolUse`; it must stay harmless.
+        result = self.hook("PreToolUse", tool_name="Bash", tool_input={"command": "git push --force"})
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
 
     def test_same_prefix_sessions_and_claude_are_isolated(self):
         legacy = self.repo / ".clutch/s" / SID[:8]

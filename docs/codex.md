@@ -18,7 +18,7 @@ codex plugin add clutch@clutch
 For a local checkout, replace the first command with
 `codex plugin marketplace add /absolute/path/to/clutch`.
 Restart/reload Codex, select a Clutch skill through its skill chooser, and use
-`/hooks` to inspect the four native hook families before trusting them. The
+`/hooks` to inspect the three native hook families before trusting them. The
 plugin does not modify trust or approval settings. Skills and the runner can
 still be used when hooks are disabled; automatic session context requires hooks.
 
@@ -44,14 +44,8 @@ stale copy. Original user-only invocation policies remain user-only.
 | --- | --- |
 | SessionStart | Constitution, shared context, current session identity, startup/resume/compact handling. A fork starts its own state; it never guesses a parent by newest-file time. |
 | UserPromptSubmit | Live gear, sprint clock, dispatch guidance and emission budget. |
-| PreToolUse | Denies matched hot git actions. Codex does not support Claude's one-keypress `ask` hook result. |
 | Stop | Session breadcrumb, landed-work logging and bounded recognition/sprint feedback. It does not demand unavailable cron tools. |
 | Repeat-red feedback | Available through the explicit runner below. Ordinary shell calls have no automatic repeat-red detection on the tested Codex version. |
-
-If you decide to run a denied hot action, manually disable the specific Clutch
-hook in `/hooks`, authorize/retry your intended action, then re-enable it. Clutch
-never stores a permanent approval, changes native approvals, or disables a hook
-on your behalf.
 
 Codex 0.174.0's `PostToolUse` response for unified exec contains raw stdout,
 without the exit metadata in the separate model-facing formatter. Output text
