@@ -27,6 +27,7 @@ never by settings.
 - `/clutch:intent` bare: a pick list through the AskUserQuestion tool (see Pick list).
   Its text fallback: ask one question: build, ideate, ops, review, or investigate?
   Nothing else, unless a guess is in context (see Guessed focus).
+  Neither runs when the dispatch already declared the focus (see Dispatched launch).
 
 Any other argument gets one line naming the five focuses, no error ceremony,
 except a plain go or yes when a guess is in context (see Guessed focus).
@@ -34,6 +35,16 @@ except a plain go or yes when a guess is in context (see Guessed focus).
 Invocation scope: this skill fires when the user answers the session-start
 question or explicitly asks to set the session's focus, and at no other
 moment. A stray "build" mid-conversation invokes nothing.
+
+## Dispatched launch
+
+Check this before the pick list. When the bare form is this session's first
+prompt and `clutch focus: <focus>, declared by the dispatch` is in context, it is
+the pane's launch prompt, not a request: the focus is declared, its gear and
+record are written, and the task arrives as the next prompt. Show no pick list,
+ask nothing, run no command, and do not look for the task. Say
+"<focus> is declared by the dispatch; ready for the brief." and end the turn.
+Any later bare form is the user's own and opens the pick list as usual.
 
 ## Pick list
 
@@ -176,7 +187,9 @@ a prompt that opens with the Orca worker preamble or with a clutch-focus
 line, the heartbeat declares its focus and says so in context; in a live Orca
 worker's pane (listed by `orca orchestration worker-list`) the anchor
 declares build at session start in place of the ask, and a clutch-focus
-line in the worker's first prompt replaces that build once.
+line in the worker's first prompt replaces that build once. A pane that
+launches with a bare `/clutch:intent` shows no pick list there, and the brief
+after it still counts as that first prompt.
 
 The gear is session-scoped: a new session (startup or /clear) opens in
 neutral, so the ask fires at every fresh start; resume and compaction inherit

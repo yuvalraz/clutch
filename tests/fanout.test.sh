@@ -233,6 +233,39 @@ OUT=$(hb "$T/repo" "$(mk 'clutch-focus: review')")
 [ -e "$T/home/.clutch/intents" ] && fail "13c later clutch-focus wrote a record"
 case $(ctx "$OUT") in *'declared by the dispatch'*) fail "13c later clutch-focus declared" ;; esac
 
+# 14. the pane's launch prompt is a bare /clutch:intent: in a worker the anchor
+# declared, the declared line rides that prompt (the skill then shows no pick
+# list), the gear stays, and the marker waits for the brief's clutch-focus
+anchored
+OUT=$(hb "$T/repo" "$(mk '/clutch:intent')")
+case $(ctx "$OUT") in "$(printf "$DECL" build)"*) ;; *) fail "14 launch prompt carries no declared line: $OUT" ;; esac
+[ "$(cat "$SD/tempo")" = craft ] || fail "14 tempo is '$(cat "$SD/tempo")'"
+[ -e "$SD/fanout-anchor" ] || fail "14 launch prompt consumed the marker"
+[ -e "$T/home/.clutch/intents" ] && fail "14 wrote a second intents record"
+OUT=$(hb "$T/repo" "$(mk "$(orca review)")")
+declared 14 "$T/repo" "$OUT" review espresso "$SD/tempo"
+[ -e "$SD/fanout-anchor" ] && fail "14 marker left after the brief"
+# 14b. a second bare form is the user's own: today's output, marker gone
+fresh; mkdir -p "$SD"; printf 'craft\n' > "$SD/tempo"
+WANT=$(hb "$T/repo" "$(mk '/clutch:intent')")
+case $(ctx "$WANT") in *'declared by the dispatch'*) fail "14b unmarked session declared" ;; esac
+anchored
+hb "$T/repo" "$(mk '/clutch:intent')" >/dev/null
+OUT=$(hb "$T/repo" "$(mk '/clutch:intent')")
+[ "$OUT" = "$WANT" ] || fail "14b second bare form differs from today: $OUT"
+[ -e "$SD/fanout-anchor" ] && fail "14b marker left"
+# 14c. a named focus, or the bare form quoted in a prompt, is no launch prompt
+for P in '/clutch:intent ideate' 'why \"prompt\":\"/clutch:intent\" here'; do
+  anchored
+  OUT=$(hb "$T/repo" "$(mk "$P")")
+  case $(ctx "$OUT") in *'declared by the dispatch'*) fail "14c '$P' declared" ;; esac
+  [ -e "$SD/fanout-anchor" ] && fail "14c '$P' left the marker"
+done
+# 14d. CLUTCH_FANOUT=off: today's output
+anchored
+OUT=$(CLUTCH_FANOUT=off; export CLUTCH_FANOUT; hb "$T/repo" "$(mk '/clutch:intent')")
+[ "$OUT" = "$WANT" ] || fail "14d FANOUT=off differs from today: $OUT"
+
 # 12. docs say what the hook does: the heartbeat row's writes, no tempo
 # outside a clutch folder, the off switch, the anchored rule
 R="$HERE/../README.md"; S="$HERE/../skills/intent/SKILL.md"
@@ -243,6 +276,7 @@ pin readme-plain "$R" 'outside a clutch folder only the record and the line, nev
 pin readme-rule "$R" 'a prompt that opens with the Orca worker preamble'
 pin skill-off "$S" 'unless `CLUTCH_FANOUT=off`'
 pin skill-rule "$S" 'a prompt that opens with the Orca worker preamble'
+pin skill-launch "$S" 'the pane'"'"'s launch prompt, not a request'
 pin constitution-ask "$C" 'only when no gear is declared, nor a dispatch focus,'
 pin glossary-off "$G" 'unless `CLUTCH_FANOUT=off`'
 
