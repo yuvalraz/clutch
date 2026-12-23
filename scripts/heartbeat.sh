@@ -126,8 +126,24 @@ fi
 
 # The anchor's fanout-anchor marker says it declared build for an Orca
 # worker; the first prompt consumes it, so a gear set later is never replaced.
+# One exception: a pane launched with a bare /clutch:intent submits that before
+# the brief. The declared line rides it, so the intent skill shows no pick list
+# (it held the brief until someone answered), and the marker, now "launched",
+# waits for the brief. A second bare form is the user's own. A prompt cannot
+# forge the raw match: its quotes arrive escaped.
 FANA=0
-[ -e "$CLUTCH_SDIR/fanout-anchor" ] && { FANA=1; rm -f "$CLUTCH_SDIR/fanout-anchor" 2>/dev/null || :; }
+if [ -e "$CLUTCH_SDIR/fanout-anchor" ]; then
+  FANA=1
+  FANM=$(head -c 16 "$CLUTCH_SDIR/fanout-anchor" 2>/dev/null) || FANM=""
+  [ "${CLUTCH_FANOUT:-}" != off ] || FANM=""
+  case "$FANM $INPUT" in
+    'build '*'"prompt":"/clutch:intent"'* | 'build '*'"prompt": "/clutch:intent"'*)
+      { printf 'launched\n' > "$CLUTCH_SDIR/fanout-anchor"; } 2>/dev/null
+      FANLINE="clutch focus: build, declared by the dispatch. Do not ask the session-start intent question; it is answered. Go straight to the task.
+" ;;
+    *) rm -f "$CLUTCH_SDIR/fanout-anchor" 2>/dev/null || : ;;
+  esac
+fi
 
 # A fan-out session declares only when no gear is: the anchor's predicate,
 # the tempo reads as one of the five gear words. Then it writes the gear

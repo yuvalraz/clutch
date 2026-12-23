@@ -28,7 +28,8 @@ guess_ask() {
   printf 'Intent for this session: looks like %s again; say go, or pick %s. /clutch:intent sets the frame.\n' "$GUESS" "$CLUTCH_FOCI"
 }
 # An Orca-dispatched worker: its first prompt comes after this ask, so the
-# heartbeat's prompt markers miss it. Every Orca pane has a handle; a worker's
+# heartbeat's prompt markers miss it. Every Orca pane has a handle (term_, or
+# structworker_ for a worker Orca runs as a structured session); a worker's
 # is the terminal of a live, unfinished worker row in worker-list (a finished
 # task's or exited pane's row is the user's pane now; live workers read
 # terminalState active or retained). Untrusted env, so the handle's shape is checked
@@ -37,8 +38,8 @@ guess_ask() {
 # poll.sh ghq). Any doubt returns 1: today's ask.
 orca_worker() {
   [ "${CLUTCH_FANOUT:-}" != off ] || return 1
-  case ${ORCA_TERMINAL_HANDLE:-} in term_*) ;; *) return 1 ;; esac
-  case ${ORCA_TERMINAL_HANDLE#term_} in '' | *[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-]*) return 1 ;; esac
+  case ${ORCA_TERMINAL_HANDLE:-} in term_*) OW_ID=${ORCA_TERMINAL_HANDLE#term_} ;; structworker_*) OW_ID=${ORCA_TERMINAL_HANDLE#structworker_} ;; *) return 1 ;; esac
+  case $OW_ID in '' | *[!abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-]*) return 1 ;; esac
   command -v orca >/dev/null 2>&1 || return 1
   OW_F=$(mktemp 2>/dev/null) || return 1
   orca orchestration worker-list --json </dev/null >"$OW_F" 2>/dev/null &

@@ -60,7 +60,7 @@
     "replacements": []
   },
   "intent": {
-    "sha256": "d06355422638ba14b3689938401a8ccc5de9a536eb04749e6c696ecb0aa1fff4",
+    "sha256": "e52fd474890e3217bf7ba29a3aaf5b2b57d874f375857bc4db23c95951c44a2c",
     "replacements": [
       {
         "old": "ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || { [ \"${CLUTCH_PLAIN:-}\" != off ] && ROOT=$(pwd -P) && [ \"$ROOT\" != / ] && [ ! \"$ROOT\" -ef \"$HOME\" ]; } || exit 0\nmkdir -p \"$ROOT/.clutch\" 2>/dev/null || exit 0\nT='@<tag>'; F=\"$ROOT/.clutch/tempo\"; case $T in '' | @ | *[./]*) ;; *) [ \"${CLUTCH_PER_SESSION:-}\" = off ] || [ \"${CLUTCH_WATCH:-}\" = off ] || [ -L \"$ROOT/.clutch/s\" ] || [ -L \"$ROOT/.clutch/s/${T#@}\" ] || [ ! -d \"$ROOT/.clutch/s/${T#@}\" ] || F=\"$ROOT/.clutch/s/${T#@}/tempo\" ;; esac\n{ printf '%s\\n' \"craft\" > \"$F\"; } 2>/dev/null || exit 0\n",

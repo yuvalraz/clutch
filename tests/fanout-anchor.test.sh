@@ -2,7 +2,7 @@
 # Fan-out at SessionStart: an Orca-dispatched worker's first prompt is not
 # the dispatch preamble (the anchor's ask comes first), so the anchor itself
 # recognises the worker. Where it would ask, and only when CLUTCH_FANOUT is
-# not off, ORCA_TERMINAL_HANDLE is term_ plus letters, digits and hyphens,
+# not off, ORCA_TERMINAL_HANDLE is term_ or structworker_ plus letters, digits and hyphens,
 # and `orca orchestration worker-list --json` (bounded, rc 0) lists a live,
 # unfinished worker whose terminal is exactly that handle, it prints the dispatch's declared
 # line instead of the ask, writes the craft gear to the session's tempo with
@@ -22,6 +22,7 @@ export GIT_CEILING_DIRECTORIES
 
 SID=abcdef12-3456-7890-abcd-ef1234567890
 H=term_0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0
+SH=structworker_84f32117-5c27-41aa-9db8-564cae05eac5
 DECL='clutch focus: build, declared by the dispatch. Do not ask the session-start intent question; it is answered. Go straight to the task.'
 FAILS=0
 fail() { printf 'FAIL: %s\n' "$*"; FAILS=$((FAILS + 1)); }
@@ -99,6 +100,14 @@ fresh
 run "$T/repo" startup ORCA_TERMINAL_HANDLE="$H" STUB_OUT='{"ok":true,"result":{"workers":[{"dispatchId":"ctx_4","state":"starting","terminal":"'"$H"'"},{"dispatchId":"ctx_5","state":"succeeded","liveness":"exited","terminal":"'"$H"'","terminalState":"released"}]}}'
 [ "$(lastline "$OUT")" = "$DECL" ] || fail "1e reused terminal: $(lastline "$OUT")"
 
+# 1f. Orca's structured workers: the handle is structworker_, not term_
+fresh
+run "$T/repo" startup ORCA_TERMINAL_HANDLE="$SH" STUB_OUT="$(wl "$SH")"
+[ "$(lastline "$OUT")" = "$DECL" ] || fail "1f structured worker: $(lastline "$OUT")"
+[ "$(cat "$T/repo/.clutch/s/abcdef12/tempo" 2>/dev/null)" = craft ] || fail "1f session tempo is not craft"
+[ "$(cat "$T/repo/.clutch/s/abcdef12/fanout-anchor" 2>/dev/null)" = build ] || fail "1f no fanout-anchor marker"
+[ "$(intents)" = "repo build" ] || fail "1f intents record is '$(intents)'"
+
 # 1b. clear asks like startup
 fresh
 run "$T/repo" clear ORCA_TERMINAL_HANDLE="$H" STUB_OUT="$(wl "$H")"
@@ -154,6 +163,12 @@ done
 parity 4g "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE="$H" STUB_OUT="$(row '"state":"ready","liveness":"exited","terminalState":"retained"')"
 parity 4h "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE="$H" STUB_OUT="$(row '"state":"ready","liveness":"live","terminalState":"released"')"
 
+# 4i. a structured worker's finished, exited or missing row still asks
+srow() { printf '{"ok":true,"result":{"workers":[{"dispatchId":"ctx_7","taskId":"task_7",%s,"terminal":"%s"}]}}' "$1" "$SH"; }
+parity 4i "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE="$SH" STUB_OUT="$(srow '"state":"succeeded","liveness":"live","terminalState":"retained"')"
+parity 4j "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE="$SH" STUB_OUT="$(srow '"state":"ready","liveness":"exited","terminalState":"retained"')"
+parity 4k "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE="$SH" STUB_OUT="$(wl "$H")"
+
 # 5. orca absent, failing, garbled or hung
 fresh
 OUT=$(cd "$T/repo" && printf '{"session_id":"%s","source":"startup"}' "$SID" | env HOME="$T/home" PATH=/usr/bin:/bin ORCA_TERMINAL_HANDLE="$H" sh "$A" 2>/dev/null)
@@ -168,7 +183,7 @@ S1=$(date +%s)
 
 # 6. malformed handles: today's output and no orca call, whatever orca says
 for BAD in 'term_' 'xterm_abc' "\"$H\"" "$H\"" 'term_a b' 'term_a/b' "term_a;id" "$H
-term_b" 'TERM_abc'; do
+term_b" 'TERM_abc' 'structworker_' 'structworker_a b' 'structworker_a"b' 'worker_abc' 'structworker_term_a'; do
   parity "6 '$BAD'" "$T/repo" "$BASE" ORCA_TERMINAL_HANDLE="$BAD" STUB_OUT="$(wl "$BAD")"
   [ -z "$(calls)" ] || fail "6 '$BAD' called orca"
 done

@@ -33,6 +33,7 @@ class CodexTest(unittest.TestCase):
         self.env = dict(os.environ, HOME=str(self.home), CODEX_THREAD_ID=SID,
                         PATH=str(self.bin) + os.pathsep + os.environ["PATH"],
                         PYTHONDONTWRITEBYTECODE="1")
+        self.env.pop("ORCA_TERMINAL_HANDLE", None)  # an Orca worker's own pane would be declared, not asked
         for key in list(self.env):
             if key.startswith("CLUTCH_") or key.startswith("GIT_"):
                 self.env.pop(key)
