@@ -1,6 +1,6 @@
 {
   "beat": {
-    "sha256": "a164a2d9e908e5362998b1506bbb604d0fbd28e5572739162ac54e22c48e95c7",
+    "sha256": "2b33485ecd4236a8ef791938b079ada9ed5ceb1a1730a5e615e8b04cdb59c8e4",
     "replacements": [
       {
         "old": "sh -c '. \"${CLAUDE_PLUGIN_ROOT}/scripts/prelude.sh\" && clutch_ops_record \"@<tag>\"'\n",
