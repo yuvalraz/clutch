@@ -10,7 +10,6 @@ argument-hint: "@<tag>"
 `/clutch:beat @<tag>` is the line an ops session's armed beat runs: the session's silent check prints it at most once an hour from 08:00 to 20:59 when another session moved, or sooner when a PR wait no live silent check reads can merge, and an older hourly task sends it.
 It sets no gear, no focus and no mode: the session keeps the rules it had.
 It is not a sweep or a tick: no sweep, and no config read beyond the `### Merge` list its merge pass checks.
-
 A wake from the session's silent check holds `Run /clutch:beat @<tag>.`, alone or after the watch's lines: run this skill once for that tag.
 
 First check that this session is still an ops session, `@<tag>` replaced by the argument:
@@ -38,7 +37,6 @@ sh -c '. "${CLAUDE_PLUGIN_ROOT}/scripts/prelude.sh" && L=$(clutch_beat_window "@
 Each line is a wait no session's tag owns, `<epoch> <repo> wait: <kind>:<ref> <baseline> <text>`, or a move another session logged since the last beat, `<epoch> <repo> moved: <text>`. Unlike the session-start Worklog block, the beat's read is for the reply: name a peer's `moved:` line.
 Exit status 0 with empty output, or exit status 1 with no error text, means nothing to read: reply `No change.` With the merge pass's `merged` lines, that is not `No change.` Any other outcome, error text included: say once that the beat cannot read the worklog, and stay silent about it on later beats.
 A last line `OPS VIEW: on` is never a move, a wait or a worklog line, and output that holds only it is empty output; with it, after any `moved:` lines and before the reply, run the ops view push once: the steps between the `<!-- opsview push -->` markers in the ops skill's `### Ops view`, which, when not in view, you find by those markers under the plugin's skills folder.
-
 A `moved:` line already moved: name it, never read its thing again. Skip a `moved:` line this session wrote itself, such as a loop it closed or a wait an earlier beat closed.
 
 Read each wait once, by its kind, against its baseline. Only this counts as movement:
