@@ -135,8 +135,9 @@ FANA=0
 if [ -e "$CLUTCH_SDIR/fanout-anchor" ]; then
   FANA=1
   FANM=$(head -c 16 "$CLUTCH_SDIR/fanout-anchor" 2>/dev/null) || FANM=""
-  case "${CLUTCH_FANOUT:-} $FANM $INPUT" in
-    ' build '*'"prompt":"/clutch:intent"'* | ' build '*'"prompt": "/clutch:intent"'*)
+  [ "${CLUTCH_FANOUT:-}" != off ] || FANM=""
+  case "$FANM $INPUT" in
+    'build '*'"prompt":"/clutch:intent"'* | 'build '*'"prompt": "/clutch:intent"'*)
       { printf 'launched\n' > "$CLUTCH_SDIR/fanout-anchor"; } 2>/dev/null
       FANLINE="clutch focus: build, declared by the dispatch. Do not ask the session-start intent question; it is answered. Go straight to the task.
 " ;;

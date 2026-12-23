@@ -266,6 +266,12 @@ anchored
 OUT=$(CLUTCH_FANOUT=off; export CLUTCH_FANOUT; hb "$T/repo" "$(mk '/clutch:intent')")
 [ "$OUT" = "$WANT" ] || fail "14d FANOUT=off differs from today: $OUT"
 
+# 14e. any other CLUTCH_FANOUT value is on, as everywhere else
+anchored
+OUT=$(CLUTCH_FANOUT=on; export CLUTCH_FANOUT; hb "$T/repo" "$(mk '/clutch:intent')")
+case $(ctx "$OUT") in "$(printf "$DECL" build)"*) ;; *) fail "14e FANOUT=on carries no declared line: $OUT" ;; esac
+[ -e "$SD/fanout-anchor" ] || fail "14e FANOUT=on consumed the marker"
+
 # 12. docs say what the hook does: the heartbeat row's writes, no tempo
 # outside a clutch folder, the off switch, the anchored rule
 R="$HERE/../README.md"; S="$HERE/../skills/intent/SKILL.md"

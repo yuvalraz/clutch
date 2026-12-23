@@ -27,7 +27,7 @@ never by settings.
 - `/clutch:intent` bare: a pick list through the AskUserQuestion tool (see Pick list).
   Its text fallback: ask one question: build, ideate, ops, review, or investigate?
   Nothing else, unless a guess is in context (see Guessed focus).
-  Neither runs when the dispatch already declared the focus (see Dispatched launch).
+  Neither runs on a dispatched pane's launch prompt (see Dispatched launch).
 
 Any other argument gets one line naming the five focuses, no error ceremony,
 except a plain go or yes when a guess is in context (see Guessed focus).
