@@ -10,6 +10,10 @@ INPUT=$(cat 2>/dev/null) || INPUT=""
 PRELUDE=$(dirname "$0")/prelude.sh
 [ -f "$PRELUDE" ] || exit 0
 . "$PRELUDE" || exit 0
+# With a state-sync.sh clone: its background run starts on every way out, the
+# gates' block exits below included, and after the worklog writer, so a commit
+# line logged there is pushed too.
+[ -z "${CLUTCH_SYNC:-}" ] || trap 'clutch_sync_start "${PRELUDE%/*}/state-sync.sh"' EXIT
 
 # --- watch gate: a session holding its own open wait loops (field 6 = its
 # @tag) and no armed /clutch:watch is blocked with the arming step, only when
