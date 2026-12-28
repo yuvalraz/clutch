@@ -68,10 +68,10 @@ days. `CLUTCH_PER_SESSION=off` turns per-session state off.
 
 | When | What fires | What you might see | What it writes |
 |------|------------|--------------------|----------------|
-| Session start (startup, resume, clear, compact, fork) | `anchor.sh` | This goes to the model, which greets you with it: your thread, last landed commit, captures held, and the smallest move to resume. On a fresh session with no gear set, one question. The model also gets the constitution and the `Worklog:` block, and this session's tag. | `.clutch/s/<tag>/session-state` on a fresh session, in a repo or a folder where you declared a focus |
+| Session start (startup, resume, clear, compact, fork) | `anchor.sh` | This goes to the model, which greets you with it: your thread, last landed commit, captures held, and the smallest move to resume. On a fresh session with no gear set, one question. The model also gets the constitution and the `Worklog:` block, and this session's tag. With state sync on, it first adds the worklog lines the other side pushed. | `.clutch/s/<tag>/session-state` on a fresh session, in a repo or a folder where you declared a focus |
 | Every prompt | `heartbeat.sh` | Nothing, except on the first real prompt of an untitled session, which names it `<focus> · <that prompt> @<tag>` once; a named session (yours or this one) is never touched (`CLUTCH_TITLE=off` turns this off). A dispatched worker's prompt (one that opens with a dispatch marker) declares its focus instead of the question (see Five focuses). It reminds the model which command fits which stall, how many uninvited lines are left, and the sprint clock. | Usually nothing. On a dispatched worker's prompt with no gear declared, the tempo file and one `~/.clutch/intents` line (creating `.clutch/` first when needed) |
 | After a shell command | `red-moment.sh` | Usually nothing. When the same runner command fails again with the tree unchanged, the model may say one line. | `.clutch/s/<tag>/session-state` |
-| Turn end | `stop.sh` | The bell: `Landed: '<subject>'. Smallest next move: one commit.`, only after 25 minutes and real movement. A live sprint shows `Sprint: N min left on '<goal>'` instead. After a long run with unbanked work, one offer to bank it. When this session holds its own open waits and no watch, the session is told to arm a watch once per new wait, first instead. In an ops session with no beat, the session is told to arm one, once a day, and then a sweep. | `.clutch/breadcrumb`, and one `moved:` line in `~/.clutch/worklog.md` naming your latest commit, when the turn landed one, and `~/.clutch/watch/<tag>` or `~/.clutch/watch/<tag>.polled` when it asks the watch, and `~/.clutch/watch/<tag>.beat` when it asks the beat or the sweep |
+| Turn end | `stop.sh` | The bell: `Landed: '<subject>'. Smallest next move: one commit.`, only after 25 minutes and real movement. A live sprint shows `Sprint: N min left on '<goal>'` instead. After a long run with unbanked work, one offer to bank it. When this session holds its own open waits and no watch, the session is told to arm a watch once per new wait, first instead. In an ops session with no beat, the session is told to arm one, once a day, and then a sweep. With state sync on, it also starts a push in the background. | `.clutch/breadcrumb`, and one `moved:` line in `~/.clutch/worklog.md` naming your latest commit, when the turn landed one, and `~/.clutch/watch/<tag>` or `~/.clutch/watch/<tag>.polled` when it asks the watch, and `~/.clutch/watch/<tag>.beat` when it asks the beat or the sweep |
 | On a command | the skill you named | What that command does (see Commands at a glance) | Depends on the command: the pool, the brain, `~/.clutch/rituals.md`, your review conventions file, or the auto-memory directory |
 
 ### Sessions see each other
@@ -148,6 +148,8 @@ only at one of those moments.
    A sweep that skipped or failed to read an integration it tried keeps the last sweep record and pushes only sessions and waits; a push that fails is said once, by a sweep, never by a beat.
    An integration unavailable for a whole session loses its earlier sweep items from the page until a sweep reads it again.
    With the file absent nothing changes.
+5. **State sync** (optional). A git clone at `~/.clutch/sync` turns it on: sessions on your Mac and Claude cloud sessions then share the worklog through a private repo of yours.
+   With no clone there nothing changes.
 
 The brain is a plain directory. Point it wherever you like, including inside a
 git repo you sync yourself. Clutch never moves it for you.
@@ -155,6 +157,35 @@ git repo you sync yourself. Clutch never moves it for you.
 The assistant's own auto-memory directory is a different brain, and it gets
 maintenance too. `/clutch:dream` consolidates it and prunes the index, and
 `/clutch:interview` asks a short batch of questions about its thin spots.
+
+### Share it with cloud sessions
+
+1. Create a private repo that only you can write to, and clone it on your Mac to `~/.clutch/sync`
+   with a plain `git clone` (no `--filter`), using a login that never asks for a password. If
+   `~/.clutch` is itself in a git repo, ignore `sync/` there.
+2. Run `sh <plugin>/scripts/state-sync.sh` once. It prints one line when something is wrong.
+3. In the cloud environment, add that repo beside the one you work on, install clutch, and set
+   `CLUTCH_SYNC_DIR` to the absolute path of the clone. Do not set it on your Mac: the repo's
+   copies of the two rule files below would replace yours.
+4. If a cloud session opens a pull request for its state push, say in your project
+   instructions that pushes to this repo need none.
+
+Your Mac pushes the last 7 days of `~/.clutch/worklog.md`, plus `rituals.md` and
+`review-conventions.md`, to `main` and leaves the repo's other files alone. It does so in the
+background, at a session start or a turn end, at most every 10 minutes unless the log changed.
+A cloud session pushes its own worklog lines to its own `claude/` branch: it is told to run
+the script once at the start and after each line it adds. Its hooks try the same push in the
+background. Where they have no git sign-in that does nothing, so a commit line logged at the
+end of a turn waits until the script is run there again.
+Nothing is force-pushed, no branch is deleted, and the clone's checked-out files never change.
+
+Worklog lines name repos and commit subjects, and what is pushed stays in the repo's history.
+Whoever can push there can add lines to your worklog and rules to your cloud sessions.
+
+Use one Mac per repo. The Mac's copy of the two rule files wins over a cloud edit. A rule file
+you delete on the Mac stays in the repo, so empty it instead. A worklog line you delete by hand
+can come back for up to 7 days. Old `claude/` branches stay until you delete them.
+To turn it off, move the clone away; in the cloud, unset the variable.
 
 ## Five focuses
 
@@ -326,6 +357,7 @@ and the PRs, threads and other items they name.
 `/clutch:beat` reads `~/.clutch/worklog.md` and the items its waits name.
 Their merge pass, `scripts/merge.sh`, also reads the `### Merge` list in `~/.clutch/rituals.md`.
 With the ops view on (`~/.clutch/opsview.json` exists), the ops session's beat and sweeps also read that file, and `~/.clutch/people.md` to keep its lines out of what they send.
+With state sync on, the hooks also read your clone of the state repo.
 
 One thing to know before you mix contexts: a brain entry banked at home surfaces in
 whatever repo you run these skills in, a work repo included. Whether that is
@@ -343,6 +375,7 @@ that folder is the brain: from then on an absorb verdict in `/clutch:fomo`
 files ideas into `~/.clutch/ideas/`, which sessions in every repo read,
 instead of the repo's `.clutch/ideas/`.
 With the ops view on, the ops session's beat and sweeps also write `~/.clutch/opsview/` and `~/.clutch/sweep.json` without a command, and send what changed to your private Ops view page; a write cut short can leave `~/.clutch/.sweep.json.tmp` or a dot-named `.tmp` file under `~/.clutch/opsview/`, which the next run overwrites.
+With state sync on, the hooks also add the other side's lines to `~/.clutch/worklog.md`, write inside the clone's `.git` and push to your state repo; in a cloud session they also write `rituals.md` and `review-conventions.md` in `~/.clutch`.
 
 Every other write comes from a command you fire. `/clutch:fomo --brain` banks
 straight to the brain. `/clutch:rituals` writes `~/.clutch/rituals.md`.
@@ -372,7 +405,8 @@ minutes (every 10 with `CLUTCH_POLL=off`) or on its silent check's wake, until n
 `scripts/merge.sh`, the merge pass the watch and the beat run, calls `gh` and nothing else, and merges only PRs in the repos your `### Merge` list names.
 `/clutch:beat` checks the integrations its waits name, at most once an hour when another session logged a move, or sooner for a PR it can merge, on its silent check's wake (every hour with `CLUTCH_POLL=off`), while an ops session is open, and with the ops view on it sends what changed to your Ops view page in one `ArtifactData` batch, plus one retry when a document is refused.
 An ops session's armed sweep sends `/clutch:ops re-sweep armed` at 08:37, 12:37 and 16:37, and only reads, plus the ops view push when it is on, until the session's ops record is gone.
-No hook script here touches the network, and you
+With state sync on, `scripts/state-sync.sh` runs `git fetch` and `git push` on the clone you made.
+Apart from that no hook script here touches the network, and you
 can verify it:
 
 ```
@@ -405,6 +439,7 @@ Code settings to skip that ask. From a local checkout, allow
 `Bash(sh <checkout>/scripts/poll.sh*)` instead.
 `Bash(sh */clutch/*/scripts/merge.sh*)` lets merges run without the shell's ask; leave it out and each merge pass asks you first.
 With the ops view on, the beat and sweeps also run `scripts/opsview-sync.sh`: allow `Bash(sh */clutch/*/scripts/opsview-sync.sh*)`, or `Bash(sh <checkout>/scripts/opsview-sync.sh*)` from a checkout, the same way.
+In a cloud session with state sync, allow `Bash(sh */clutch/*/scripts/state-sync.sh*)` the same way.
 
 One exception, and it is deliberate: one optional file holds your day's facts
 and tool names. The core carries opinions; your day carries facts: which days
@@ -448,6 +483,12 @@ Built in public, with AI assistance. It runs in my own development sessions, so
 if it breaks, I am the first it bites. That is the warranty.
 
 ## Changes
+
+### 2.24.0
+
+Sessions on your Mac and Claude cloud sessions can share one worklog, through a
+private git repo of yours. It is off until you clone that repo to `~/.clutch/sync`;
+see Share it with cloud sessions.
 
 ### 2.23.4
 

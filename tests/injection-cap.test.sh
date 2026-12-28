@@ -21,7 +21,7 @@ export CLUTCH_TITLE=off
 # the guessed ask and under-measure; CLUTCH_PLAIN=off would silence (iv)/(v);
 # CLUTCH_INVESTIGATE=off would shorten the ask; CLUTCH_PER_SESSION=off
 # would hide (vi)'s per-session path.
-unset CLUTCH_WATCH CLUTCH_GUESS CLUTCH_PLAIN CLUTCH_INVESTIGATE CLUTCH_PER_SESSION ORCA_TERMINAL_HANDLE
+unset CLUTCH_WATCH CLUTCH_GUESS CLUTCH_PLAIN CLUTCH_INVESTIGATE CLUTCH_PER_SESSION CLUTCH_SYNC_DIR ORCA_TERMINAL_HANDLE
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/.." && pwd)
@@ -86,6 +86,20 @@ N=$(printf '%s\n' "$OUT" | wc -c | tr -d ' ')
 [ "$N" -lt "$BUDGET" ] || { echo "FAIL: anchor worst case -- $N chars >= $BUDGET"; fail=1; }
 roomy "$N" || { echo "FAIL: anchor worst case -- $N chars > $BUDGET - $HEADROOM headroom"; fail=1; }
 NG=$N
+
+# --- (vii) the same worst case in a cloud session with state sync on: 7 window
+# lines and the command line, its scripts path counted as 80 chars. The stamp
+# from the future keeps a background run from starting.
+git init -q "$T/state"
+touch -t 203701010000 "$T/state/.git/clutch-sync-stamp"
+CLUTCH_SYNC_DIR=$T/state; export CLUTCH_SYNC_DIR
+anchor_out "$PR"
+unset CLUTCH_SYNC_DIR
+case "$OUT" in *'State sync: run `sh '*) ;; *) echo "FAIL: cloud anchor -- no command line, fixture under-measures"; fail=1 ;; esac
+[ "$(printf '%s\n' "$OUT" | grep -c ' moved: mmm')" = 7 ] || { echo "FAIL: cloud anchor -- not 7 window lines"; fail=1; }
+D=$ROOT/scripts
+N=$(($(printf '%s\n' "$OUT" | wc -c) - ${#D} + 80))
+[ "$N" -lt "$BUDGET" ] || { echo "FAIL: cloud anchor worst case -- $N chars >= $BUDGET"; fail=1; }
 
 # --- (ii) heartbeat worst case
 mkdir -p "$R/.clutch"

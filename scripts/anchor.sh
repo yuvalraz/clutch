@@ -16,11 +16,22 @@ fi
 PRELUDE=$(dirname "$0")/prelude.sh
 [ -f "$PRELUDE" ] || exit 0
 . "$PRELUDE" || exit 0
+# With a state-sync.sh clone: read what its last fetch brought (local only)
+# before the worklog shows, then start the background run. In the cloud role
+# one worklog line makes room for the command line below.
+SYNC=${PRELUDE%/*}/state-sync.sh
+WMAX=
+if [ -n "${CLUTCH_SYNC:-}" ] && [ -f "$SYNC" ]; then
+  sh "$SYNC" import </dev/null >/dev/null 2>&1
+  clutch_sync_start "$SYNC"
+  [ -z "${CLUTCH_SYNC_DIR:-}" ] || WMAX=7
+fi
 # Read before the git gate so sessions outside a repo see the worklog too.
-WLINES=$(clutch_worklog_window 2>/dev/null) || WLINES=""
+WLINES=$(clutch_worklog_window $WMAX 2>/dev/null) || WLINES=""
 [ -n "$WLINES" ] && printf '\nWorklog:\n%s\n' "$WLINES"
 # Before the git gate so sessions outside a repo get the tag too; CLUTCH_WATCH=off drops it.
 [ "${CLUTCH_WATCH:-}" = off ] || { STAG=$(clutch_session_tag "$INPUT") && printf 'Session tag: %s\n' "$STAG"; }
+[ -z "$WMAX" ] || printf 'State sync: run `sh %s` once now, and again after each worklog line you add. Its push is state and needs no pull request.\n' "$SYNC"
 # The guessed form of the intent ask; prints nothing and returns 1 without a guess or under CLUTCH_GUESS=off.
 guess_ask() {
   [ "${CLUTCH_GUESS:-}" = off ] && return 1
