@@ -2,7 +2,7 @@
 # State sync (opt-in): scripts/state-sync.sh shares the worklog and the rule
 # files through a private git repo, and prelude.sh holds its switch
 # (CLUTCH_SYNC), its background start (clutch_sync_start) and the window size.
-# S1-S27 drive the script's command line against a bare repo on disk, with a
+# S1-S28 drive the script's command line against a bare repo on disk, with a
 # git shim first on PATH that logs its arguments and can land a rival commit,
 # fail or hang. Every S case runs under sh and dash, S4-S6 also under zsh in
 # sh mode. Scratch homes and repos only; nothing leaves this machine.
@@ -684,6 +684,24 @@ s27() {
   done
 }
 
+# S28: synced lines arrive out of time order. A wait: newer than a late moved:
+# stays open, one older than it closes; with sync off the file order rules.
+s28() {
+  world s28
+  mclone
+  line 3600 'gh:o/r#1 first round' > "$W/log"
+  line 100 'gh:o/r#2 merged' >> "$W/log"
+  put_origin claude/a '' worklog.md "$W/log"
+  { printf '%s repo wait: gh:o/r#2 b round\n' "$((NOW - 3600))"
+    printf '%s repo wait: gh:o/r#1 b round\n' "$((NOW - 100))"; } > "$ML"
+  r mac
+  same 'S28 rc' 0 "$RC"
+  same 'S28 imported' 2 "$(count ' moved: gh:o/r#' "$ML")"
+  S28_L='. "$1"; clutch_open_loops'
+  same 'S28 open waits' "$((NOW - 100)) repo wait: gh:o/r#1 b round" "$(mac $SH -c "$S28_L" sh "$P")"
+  same 'S28 sync off' '' "$(mac CLUTCH_SYNC_DIR="$W/none" $SH -c "$S28_L" sh "$P")"
+}
+
 # The shells run side by side, each in its own folder, to keep the suite fast.
 PIDS=""
 for SHN in sh dash zsh; do
@@ -697,7 +715,7 @@ for SHN in sh dash zsh; do
     trap - EXIT
     s4_s6
     if [ "$SHN" != zsh ]; then
-      s1_s3; s7_s10; s11_s12; s13_s14; s15_s16; s18_s19; s20; s21; s22; s23; s24; s25; s26; s27
+      s1_s3; s7_s10; s11_s12; s13_s14; s15_s16; s18_s19; s20; s21; s22; s23; s24; s25; s26; s27; s28
       s17
     fi
     exit "$fail"

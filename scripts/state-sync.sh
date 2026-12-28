@@ -69,8 +69,7 @@ import() {
   [ -e "$L" ] || L=/dev/null
   if pick "$L" < "$T/refs" > "$T/cand" && LC_ALL=C sort -s -n -k1,1 "$T/cand" > "$T/new" && [ -s "$T/new" ]; then
     # shortcut: a late line lands below newer ones, so a beat can miss it
-    # (120 s grace), and a wait: that was closed before it came shows open
-    # until it ages out. Read the log in time order if that bites.
+    # (120 s grace). Read the log in time order there if that bites.
     # shortcut: one cat is one append up to its buffer (64 KB or more); split
     # the file when a bigger import can meet another writer.
     { [ -z "$(tail -c 1 "$L")" ] || echo; cat "$T/new"; } >> "$CLUTCH_WORKLOG"

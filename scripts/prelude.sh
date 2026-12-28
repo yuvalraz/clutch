@@ -179,6 +179,8 @@ clutch_worklog_scan() {
   [ -f "$CLUTCH_WORKLOG" ] && [ -r "$CLUTCH_WORKLOG" ] || return 2
   WNOW=$(date +%s 2>/dev/null) || return 2
   WTAIL=$(tail -n 2000 "$CLUTCH_WORKLOG" 2>/dev/null) || return 2
+  # Synced lines are appended late, so an old close can sit below a newer wait.
+  [ -z "$CLUTCH_SYNC" ] || WTAIL=$(printf '%s\n' "$WTAIL" | LC_ALL=C sort -s -n -k1,1) || return 2
   # LC_ALL=C: a UTF-8 awk aborts the whole scan on one invalid byte.
   printf '%s\n' "$WTAIL" | LC_ALL=C awk -v now="$WNOW" -v mode="$1" -v max="${2:-8}" '
     $1 ~ /^[0-9]+$/ && NF >= 4 {
