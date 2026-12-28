@@ -529,7 +529,8 @@ s23() {
   : > "$MC/.git/HEAD"
   : > "$CL/.git/HEAD"
   printf 'echo "$#:$*" >> "%s"\n' "$W/started" > "$W/stub"
-  printf 'sleep 5\necho done > "%s"\n' "$W/slept" > "$W/slow"
+  # The slow run waits for the gate, so a start that returns first did not wait.
+  printf 'n=0; while [ ! -e "%s" ] && [ "$n" -lt 600 ]; do sleep 0.1; n=$((n + 1)); done\necho done > "%s"\n' "$W/gate" "$W/slept" > "$W/slow"
   line 300 one > "$ML"
   touch -t "$(old_stamp 1)" "$ML"
   # start <mac|cloud> <stub>: what a hook does; OUT is all it printed.
@@ -552,9 +553,9 @@ s23() {
   until_file "$W/started" || bad 'S23 cloud call started nothing'
   same 'S23 cloud pushes only' '1:push' "$(cat "$W/started" 2>/dev/null)"
   rm -f "$MC/.git/clutch-sync-stamp"
-  S23_A=$(date +%s)
   start mac "$W/slow"
-  [ $(($(date +%s) - S23_A)) -le 1 ] || bad 'S23 the start waited for the run'
+  [ ! -e "$W/slept" ] || bad 'S23 the start waited for the run'
+  : > "$W/gate"
   until_file "$W/slept" || bad 'S23 the slow run did not finish'
 
   i=0
