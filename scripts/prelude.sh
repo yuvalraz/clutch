@@ -3,7 +3,7 @@
 #
 # Sets: CLUTCH_GIT (1 inside a git work tree, else 0), CLUTCH_STATE (1 in a
 # git work tree or an active plain clutch folder, else 0), ROOT, CLUTCH_DIR,
-# EXCLUDE_FILE, CLUTCH_WORKLOG, CLUTCH_FOCI, CLUTCH_FOCUS_RE. Defines clutch_ensure_dir,
+# EXCLUDE_FILE, CLUTCH_WORKLOG, CLUTCH_SYNC, CLUTCH_FOCI, CLUTCH_FOCUS_RE. Defines clutch_ensure_dir,
 # clutch_last_authored, clutch_worklog_window, clutch_open_loops,
 # clutch_session_tag, clutch_owned_loops, clutch_ops_due,
 # clutch_guess_intent.
@@ -12,6 +12,7 @@
 # Also defines clutch_session_paths (CLUTCH_TAG8, CLUTCH_SDIR, CLUTCH_SREL).
 # Also defines clutch_merge_entries, clutch_merge_listed and
 # clutch_unwatched_loops.
+# Also defines clutch_sync_start.
 
 CLUTCH_GIT=0
 CLUTCH_STATE=0
@@ -82,6 +83,28 @@ fi
 
 # The cross-session worklog is global, so it is set inside a repo or not.
 CLUTCH_WORKLOG="$HOME/.clutch/worklog.md"
+
+# The clone state-sync.sh works in, or empty when there is none, which turns it
+# off. CLUTCH_SYNC_DIR names it in a cloud session; the Mac uses the default.
+CLUTCH_SYNC=${CLUTCH_SYNC_DIR:-$HOME/.clutch/sync}
+[ -f "$CLUTCH_SYNC/.git/HEAD" ] || CLUTCH_SYNC=""
+
+# clutch_sync_start <state-sync.sh>: run it in the background, unless a run
+# started under 10 minutes ago and the worklog is older than that start.
+# Prints nothing, returns at once. In a cloud session it only pushes, so that a
+# run by hand still finds the new lines and prints them. shortcut: where cloud
+# hooks have no git sign-in it ends at once, and the lines wait for a hand run.
+clutch_sync_start() {
+  [ -n "$CLUTCH_SYNC" ] && [ -f "$1" ] || return 0
+  CSS_F=$CLUTCH_SYNC/.git/clutch-sync-stamp
+  if [ -n "$(find "$CSS_F" -mmin -10 2>/dev/null)" ]; then
+    [ ! -e "$CLUTCH_WORKLOG" ] || [ "$CSS_F" -nt "$CLUTCH_WORKLOG" ] && return 0
+  fi
+  { echo > "$CSS_F"; } 2>/dev/null || return 0
+  # All three streams closed and HUP ignored, so the hook ends at once and the
+  # run outlives it. An empty GIT_ASKPASS keeps git from opening a dialog.
+  ( trap '' HUP; GIT_ASKPASS='' sh "$1" ${CLUTCH_SYNC_DIR:+push} </dev/null >/dev/null 2>&1 & )
+}
 
 # Create .clutch/ on first write and keep it out of git status via the
 # repo-local exclude file. Fail-open: any error returns nonzero, caller exits 0.
@@ -157,7 +180,7 @@ clutch_worklog_scan() {
   WNOW=$(date +%s 2>/dev/null) || return 2
   WTAIL=$(tail -n 2000 "$CLUTCH_WORKLOG" 2>/dev/null) || return 2
   # LC_ALL=C: a UTF-8 awk aborts the whole scan on one invalid byte.
-  printf '%s\n' "$WTAIL" | LC_ALL=C awk -v now="$WNOW" -v mode="$1" '
+  printf '%s\n' "$WTAIL" | LC_ALL=C awk -v now="$WNOW" -v mode="$1" -v max="${2:-8}" '
     $1 ~ /^[0-9]+$/ && NF >= 4 {
       age = now - $1
       if (age < 0) next
@@ -179,9 +202,9 @@ clutch_worklog_scan() {
       for (k in open) if (ag[open[k]] < 432000) w[open[k]] = 1
       if (mode == "loops") { for (i = 1; i <= n; i++) if (w[i]) print ln[i]; exit }
       k = 0
-      for (i = n; i > 0 && k < 8; i--) if (vb[i] == "on:" && ag[i] < 14400) { keep[i] = 1; k++ }
-      for (i = n; i > 0 && k < 8; i--) if (w[i]) { keep[i] = 1; k++ }
-      for (i = n; i > 0 && k < 8; i--) if (vb[i] == "moved:" && ag[i] < 86400) { keep[i] = 1; k++ }
+      for (i = n; i > 0 && k < max; i--) if (vb[i] == "on:" && ag[i] < 14400) { keep[i] = 1; k++ }
+      for (i = n; i > 0 && k < max; i--) if (w[i]) { keep[i] = 1; k++ }
+      for (i = n; i > 0 && k < max; i--) if (vb[i] == "moved:" && ag[i] < 86400) { keep[i] = 1; k++ }
       for (p = 1; p >= 0; p--) for (i = 1; i <= n; i++) if (keep[i] && w[i] == p) {
         line = ln[i]; sub(/^[ \t]*[0-9]+[ \t]+/, "", line); print substr(line, 1, 160)
       }
@@ -366,9 +389,9 @@ clutch_poll_young() {
   [ ! -s "$CPY_F.woke" ] || [ "$CPY_F.poll" -nt "$CPY_F.woke" ]
 }
 
-# The window for the session-start block and the ops sweep: up to 8 lines,
-# open waits first, epoch dropped, each cut to 160 bytes.
-clutch_worklog_window() { clutch_worklog_scan window; }
+# The window for the session-start block and the ops sweep: up to $1 lines
+# (default 8), open waits first, epoch dropped, each cut to 160 bytes.
+clutch_worklog_window() { clutch_worklog_scan window "$@"; }
 
 # Is the ops day brief ($1 brief) or an approval window ($1 window) due?
 # Prints "due" once per local day for brief, once per window for window,
